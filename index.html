@@ -4,55 +4,280 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>全息圖速查</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F3EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121917" media="(prefers-color-scheme: dark)">
+<title>全息圖速查｜生日排盤・溝通成交筆記</title>
+<meta name="description" content="輸入生日排盤，整理成見客戶前就能複習的溝通與成交重點。名單只有你自己看得到。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="全息圖速查">
+<meta property="og:title" content="全息圖速查｜生日排盤・溝通成交筆記">
+<meta property="og:description" content="輸入生日排盤，整理成見客戶前就能複習的溝通與成交重點。">
+<meta property="og:url" content="https://avoir2025-cpu.github.io/holo-app/">
+<meta property="og:image" content="https://avoir2025-cpu.github.io/holo-app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="全息圖速查：生日排盤與溝通成交筆記">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&display=swap">
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
-:root{--bg:#12100d;--card:#1c1913;--line:#33291a;--gold:#c9a35c;--gold2:#e6c98a;--tx:#efe8da;--dim:#9a8f7a;--red:#c96b5c;--green:#7ca86b}
+/* ── 色彩：宣紙底、墨色字、青瓷為唯一強調色 ───────────── */
+:root{
+  --paper:#F5F3EC;            /* 頁面底：宣紙 */
+  --sheet:#FBFAF6;            /* 卡片：比底稍亮 */
+  --sheet-raise:#FFFFFF;      /* 浮層 */
+  --well:#EDEBE3;             /* 輸入框：內凹，比卡片暗 */
+  --ink:#1D2A2A;              /* 主文字 */
+  --ink-2:#465452;            /* 次要文字 */
+  --ink-3:#6E7B78;            /* 說明、日期 */
+  --ink-4:#9BA5A2;            /* 佔位、停用 */
+  --rule:rgba(29,42,42,.10);
+  --rule-soft:rgba(29,42,42,.06);
+  --rule-strong:rgba(29,42,42,.22);
+  --control-edge:rgba(29,42,42,.38); /* 輸入框邊，符合 3:1 */
+  --celadon:#3E7466;          /* 青瓷：主強調（文字可用） */
+  --celadon-deep:#2F5C51;
+  --celadon-wash:#E3EDE8;
+  --celadon-mist:#F0F5F2;
+  --on-celadon:#FFFFFF;
+  --like:#2F6B4F;  --like-wash:#E6F0EA;
+  --hate:#A4473A;  --hate-wash:#F7E8E4;
+  --shadow:0 1px 2px rgba(29,42,42,.04),0 4px 16px rgba(29,42,42,.05);
+  --r-sm:8px; --r-md:14px; --r-lg:20px;
+  --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#111816; --sheet:#172120; --sheet-raise:#1D2927; --well:#0D1312;
+    --ink:#E4EBE8; --ink-2:#B9C5C1; --ink-3:#8E9B97; --ink-4:#66726F;
+    --rule:rgba(228,235,232,.10); --rule-soft:rgba(228,235,232,.06); --rule-strong:rgba(228,235,232,.22);
+    --control-edge:rgba(228,235,232,.36);
+    --celadon:#86BFAE; --celadon-deep:#A6D3C5; --celadon-wash:#1F3530; --celadon-mist:#1A2A27; --on-celadon:#0E1A17;
+    --like:#8CC6A6; --like-wash:#1B302A; --hate:#E59A8C; --hate-wash:#3A2420;
+    --shadow:none;
+  }
+}
+@media (forced-colors: active){
+  .seal,.chip,.btn,.cell{border:1px solid CanvasText}
+}
+
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--tx);font:16px/1.65 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;padding-bottom:60px}
-.wrap{max-width:560px;margin:0 auto;padding:16px}
-h1{font-size:1.15rem;color:var(--gold2);font-weight:600;letter-spacing:.05em}
-.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-button{background:var(--gold);color:#1a150c;border:0;border-radius:10px;padding:10px 16px;font-size:1rem;font-weight:600;cursor:pointer}
-button.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
-button.sm{padding:6px 12px;font-size:.9rem}
-input,textarea{width:100%;background:#252017;border:1px solid var(--line);border-radius:10px;color:var(--tx);padding:11px 12px;font-size:1rem}
-input:focus,textarea:focus{outline:1px solid var(--gold)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-.card.gold{border-color:var(--gold)}
-.label{font-size:.8rem;color:var(--dim);letter-spacing:.08em;margin-bottom:4px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.chip{display:inline-block;background:#2a2417;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;margin:2px}
-.chip.like{border-color:var(--green);color:#b9d4ad}
-.chip.hate{border-color:var(--red);color:#e0a89e}
-.chip.sel{background:var(--gold);border-color:var(--gold);color:#1a150c;font-weight:600}
-.chip.tap{cursor:pointer;padding:5px 14px;font-size:.95rem}
-.chip.miss{border-color:var(--red);color:#e0a89e;font-weight:700}
-.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.grid9 .cell{border:1px solid var(--line);border-radius:10px;text-align:center;padding:6px 2px}
-.grid9 .cell b{font-size:1.2rem}
-.grid9 .cell.on{border-color:var(--gold)}
-.grid9 .cell.zero{opacity:.45}
-.bignum{font-size:2.6rem;font-weight:700;color:var(--gold2);line-height:1}
-.person{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
-.person:active{background:#211c14}
-.muted{color:var(--dim);font-size:.85rem}
-.err{color:var(--red);margin:8px 0}
-.hide{display:none}
-.note{border-left:2px solid var(--gold);padding:4px 10px;margin:8px 0;font-size:.92rem}
-svg text{fill:var(--tx);font-family:inherit}
-.sec{margin-top:14px}
-a{color:var(--gold)}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font:1rem/1.65 var(--sans);min-height:100dvh;display:flex;flex-direction:column}
+.serif{font-family:var(--serif);font-size-adjust:from-font}
+h1,h2,h3{font-family:var(--serif);font-weight:700;text-wrap:balance;letter-spacing:.02em}
+p,li{text-wrap:pretty}
+a{color:var(--celadon)}
+:focus-visible{outline:2px solid var(--celadon);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+
+/* ── 頂列 ─────────────────────────────────────── */
+.appbar{position:sticky;top:0;z-index:10;background:color-mix(in oklab,var(--paper) 88%,transparent);
+  backdrop-filter:saturate(1.2) blur(12px);-webkit-backdrop-filter:saturate(1.2) blur(12px);
+  border-bottom:1px solid var(--rule-soft);padding-top:env(safe-area-inset-top,0px)}
+.appbar-in{max-width:600px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;min-height:56px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:start;padding:0}
+.brand svg{flex:none}
+.brand b{font-family:var(--serif);font-size:1.08rem;letter-spacing:.06em;white-space:nowrap}
+.crumb{color:var(--ink-3);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+main{flex:1;width:100%;max-width:600px;margin:0 auto;padding:16px 16px 8px}
+
+/* ── 按鈕 ─────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;
+  border:1px solid transparent;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer;white-space:nowrap;
+  background:var(--celadon);color:var(--on-celadon);transition:background .15s ease,transform .1s ease}
+.btn:hover{background:var(--celadon-deep)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--rule-strong)}
+.btn.quiet:hover{background:var(--celadon-mist);color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:.88rem}
+.btn.danger{background:transparent;color:var(--hate);border-color:color-mix(in oklab,var(--hate) 40%,transparent)}
+.btn.danger.armed{background:var(--hate);color:#fff}
+.iconbtn{width:40px;height:40px;display:inline-grid;place-items:center;border-radius:999px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink-2);cursor:pointer;flex:none}
+
+/* ── 表單 ─────────────────────────────────────── */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label,.lab{font-size:.82rem;color:var(--ink-3);letter-spacing:.06em}
+input,textarea,select{font:inherit;font-size:max(1rem,1em);width:100%;min-height:48px;padding:11px 14px;color:var(--ink);
+  background:var(--well);border:1px solid var(--control-edge);border-radius:var(--r-sm);appearance:none;-webkit-appearance:none}
+textarea{min-height:88px;resize:vertical;line-height:1.6}
+input::placeholder,textarea::placeholder{color:var(--ink-4)}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--celadon);outline-offset:0;border-color:transparent}
+select{padding-inline-end:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236E7B78' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+select.pill{width:auto;min-height:34px;padding:4px 32px 4px 12px;border-radius:999px;font-size:.85rem;background-color:var(--celadon-mist);border-color:var(--rule-strong);background-position:right 11px center}
+.search{position:relative}
+.search svg{position:absolute;left:14px;top:50%;translate:0 -50%;color:var(--ink-3);pointer-events:none}
+.search input{padding-inline-start:42px;border-radius:999px}
+
+/* ── 卡片 ─────────────────────────────────────── */
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r-md);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:1.02rem;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.card h2 small{font-family:var(--sans);font-weight:400;font-size:.8rem;color:var(--ink-3);letter-spacing:.04em}
+.card h3{font-size:.95rem;margin:16px 0 6px;color:var(--ink-2)}
+.card.mist{background:var(--celadon-mist);border-color:color-mix(in oklab,var(--celadon) 22%,transparent)}
+.muted{color:var(--ink-3);font-size:.88rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.93rem}
+.kv dt{color:var(--ink-3);white-space:nowrap}
+.kv dd{color:var(--ink)}
+.stack>*+*{margin-top:12px}
+.divider{height:1px;background:var(--rule-soft);margin:14px 0}
+
+/* ── 標籤 ─────────────────────────────────────── */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:999px;font-size:.85rem;
+  background:var(--well);color:var(--ink-2);border:1px solid transparent;line-height:1.5}
+.chip.like{background:var(--like-wash);color:var(--like)}
+.chip.hate{background:var(--hate-wash);color:var(--hate)}
+.chip.tag{background:transparent;border-color:var(--rule-strong);color:var(--ink-3);font-size:.78rem;padding:1px 9px}
+.filter{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 0;padding:2px 16px 4px}
+.filter::-webkit-scrollbar{display:none}
+.filter button{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--rule-strong);background:transparent;
+  color:var(--ink-2);font:inherit;font-size:.88rem;cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--well)}
+.seg button{min-height:34px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:.88rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--sheet-raise);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600}
+
+/* ── 印記：主性格數字（本工具的識別） ───────────── */
+.seal{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:12px;font-family:var(--serif);font-weight:700;
+  font-size:1.35rem;color:var(--celadon);background:var(--celadon-mist);border:1px solid color-mix(in oklab,var(--celadon) 35%,transparent);
+  box-shadow:inset 0 0 0 3px var(--celadon-mist),inset 0 0 0 4px color-mix(in oklab,var(--celadon) 30%,transparent);font-variant-numeric:lining-nums}
+.seal.lg{width:84px;height:84px;border-radius:20px;font-size:2.7rem;
+  box-shadow:inset 0 0 0 5px var(--celadon-mist),inset 0 0 0 6px color-mix(in oklab,var(--celadon) 35%,transparent)}
+.seal.empty{color:var(--ink-4);background:var(--well);border-color:var(--rule)}
+
+/* ── 名單 ─────────────────────────────────────── */
+.listhead{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 8px}
+.listhead h2{font-size:1rem}
+.people{list-style:none;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--shadow)}
+.people li+li{border-top:1px solid var(--rule-soft)}
+.person{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.person:hover{background:var(--celadon-mist)}
+.person .who{flex:1;min-width:0}
+.person .who b{font-size:1.02rem;font-weight:600}
+.person .who div{color:var(--ink-3);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person .go{color:var(--ink-4)}
+.empty{text-align:center;padding:36px 20px;color:var(--ink-3)}
+.empty .seal{margin:0 auto 12px}
+
+/* ── 個人頁 ───────────────────────────────────── */
+.hero{display:flex;gap:16px;align-items:center}
+.hero .t{flex:1;min-width:0}
+.hero h1{font-size:1.45rem;line-height:1.3}
+.hero .doc{margin-top:4px;color:var(--celadon);font-weight:600}
+.hero .meta{color:var(--ink-3);font-size:.86rem}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.secnav{position:sticky;top:calc(57px + env(safe-area-inset-top,0px));z-index:5;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;
+  margin:0 -16px 14px;padding:8px 16px;background:color-mix(in oklab,var(--paper) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.secnav::-webkit-scrollbar{display:none}
+.secnav a{flex:none;padding:6px 14px;border-radius:999px;font-size:.88rem;color:var(--ink-2);text-decoration:none;border:1px solid var(--rule)}
+.secnav a:hover{background:var(--celadon-mist)}
+section[id]{scroll-margin-top:calc(110px + env(safe-area-inset-top,0px))}
+
+/* 全息圖 */
+.chart{display:block;width:100%;max-width:380px;margin:4px auto 0}
+.chart text{font-family:var(--serif);font-variant-numeric:lining-nums}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{position:relative;border-radius:var(--r-sm);padding:8px 10px 10px;background:var(--well);overflow:hidden}
+.cell .n{font-family:var(--serif);font-weight:700;font-size:1.15rem}
+.cell .p{float:right;font-size:.8rem;color:var(--ink-3);font-variant-numeric:tabular-nums;margin-top:3px}
+.cell .bar{height:4px;border-radius:2px;background:var(--rule);margin-top:6px;overflow:hidden}
+.cell .bar i{display:block;height:100%;background:var(--celadon);border-radius:2px}
+.cell.zero .n{color:var(--ink-4)}
+.cell.zero::after{content:"缺";position:absolute;right:8px;bottom:6px;font-size:.7rem;color:var(--hate)}
+.cell.zero .bar{display:none}
+.legend{margin-top:14px}
+
+/* 重點區塊 */
+.callout{border-left:3px solid var(--celadon);padding:2px 0 2px 12px;margin:10px 0}
+.callout .lab{display:block;margin-bottom:2px}
+.callout b{color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media (max-width:420px){.pair{grid-template-columns:1fr}}
+.pair>div{background:var(--well);border-radius:var(--r-sm);padding:12px}
+.num{font-family:var(--serif);font-weight:700;color:var(--celadon);margin-inline-end:4px}
+.line{padding:8px 0;border-top:1px solid var(--rule-soft);font-size:.94rem}
+.line:first-of-type{border-top:0}
+
+/* 筆記 */
+.note{padding:10px 0;border-top:1px solid var(--rule-soft)}
+.note:first-child{border-top:0}
+.note .d{font-size:.78rem;color:var(--ink-3);margin-top:2px}
+.verdict{display:inline-block;font-size:.75rem;padding:0 8px;border-radius:999px;margin-inline-end:6px;background:var(--well);color:var(--ink-2)}
+.verdict.ok{background:var(--like-wash);color:var(--like)}
+.verdict.no{background:var(--hate-wash);color:var(--hate)}
+
+/* 介紹頁 */
+.about h1{font-size:1.6rem;line-height:1.35;margin:8px 0 10px}
+.about .lead{color:var(--ink-2);font-size:1.02rem}
+.steps{list-style:none;counter-reset:s;display:grid;gap:10px;margin-top:6px}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start}
+.steps .muted,.callout,.lead{text-wrap:pretty}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  font-family:var(--serif);font-weight:700;color:var(--celadon);background:var(--celadon-mist);border:1px solid color-mix(in oklab,var(--celadon) 30%,transparent)}
+.weights{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;text-align:center}
+.weights div{background:var(--well);border-radius:var(--r-sm);padding:10px 4px}
+.weights b{display:block;font-family:var(--serif);font-size:1.3rem;color:var(--celadon)}
+.draft{font-size:.75rem;color:var(--hate);margin-inline-start:4px}
+
+/* ── 頁尾 ─────────────────────────────────────── */
+footer{width:100%;max-width:600px;margin:20px auto 0;padding:22px 16px calc(24px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--rule-soft);color:var(--ink-3);font-size:.82rem;text-align:center}
+footer nav{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-bottom:10px}
+footer nav button,footer nav a{background:none;border:0;font:inherit;color:var(--ink-2);cursor:pointer;text-decoration:none;padding:4px 0}
+footer nav button:hover,footer nav a:hover{color:var(--celadon)}
+footer .by{display:inline-flex;align-items:center;gap:6px;letter-spacing:.04em}
+footer .by b{font-family:var(--serif);color:var(--ink-2);font-weight:700;letter-spacing:.08em}
+
+/* ── 提示 ─────────────────────────────────────── */
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));translate:-50% 0;z-index:30;max-width:calc(100% - 32px);
+  background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:.9rem;box-shadow:0 6px 24px rgba(0,0,0,.18);
+  opacity:0;transition:opacity .2s ease,translate .2s ease;pointer-events:none}
+.toast.show{opacity:1;translate:-50% -4px}
+.err{color:var(--hate);font-size:.9rem;margin-top:8px}
+.skel{height:64px;border-radius:var(--r-md);background:linear-gradient(90deg,var(--well),var(--sheet),var(--well));background-size:200% 100%;animation:sk 1.2s ease-in-out infinite;margin-bottom:8px}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap" id="app">載入中…</div>
+<header class="appbar">
+  <div class="appbar-in">
+    <button class="brand" type="button" onclick="viewHome()" aria-label="回到名單">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="var(--celadon-mist)" stroke="var(--celadon)" stroke-opacity=".45"/><path d="M8 15.5 16 8l8 7.5M10 15v8.5h12V15" fill="none" stroke="var(--celadon)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="18.5" r="2.2" fill="var(--celadon)"/></svg>
+      <span style="min-width:0;display:flex;flex-direction:column;line-height:1.25"><b>全息圖速查</b><span class="crumb" id="crumb">名單</span></span>
+    </button>
+    <span id="barAct"></span>
+  </div>
+</header>
+<main id="app"><div class="skel"></div><div class="skel"></div></main>
+<footer>
+  <nav aria-label="頁尾">
+    <button type="button" onclick="viewAbout()">關於與使用說明</button>
+    <button type="button" onclick="viewAbout('privacy')">資料與隱私</button>
+    <a href="https://line.me/R/ti/p/%40281jgtlb" target="_blank" rel="noopener">聯絡我們</a>
+  </nav>
+  <div class="by">設計與開發 <b>采能 Cainergy</b></div>
+  <div style="margin-top:4px">© 2026 采能 Cainergy</div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 // ══ 設定（部署時填入）═════════════════════════════
 const CFG = {
   LIFF_ID: "2011346323-gv1KiHt5",                             // LINE Developers → LIFF app ID
   API: "https://wgxfhmhuxuwltvlvukie.supabase.co/functions/v1/api", // Supabase Edge Function URL
-  DEV: location.protocol === "file:" || location.hostname === "localhost", // 本機開發：假資料
+  DEV: location.protocol === "file:" || location.hostname === "localhost" || location.hostname === "127.0.0.1", // 本機開發：假資料
 };
 // ═══════════════════════════════════════════════
 
@@ -69,207 +294,294 @@ async function api(path, opt = {}) {
     ...opt,
     headers: { Authorization: "Bearer " + idToken, "Content-Type": "application/json", ...(opt.headers || {}) },
   });
-  if (res.status === 401) { liff.login(); throw new Error("重新登入中…"); }
+  if (res.status === 401) { liff.login(); throw new Error("登入逾時，正在重新登入…"); }
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || res.status);
   return data;
 }
 
-// ── 畫面 ────────────────────────────────────────
-function esc(s){return String(s??"").replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+// ── 共用 ────────────────────────────────────────
+function esc(s){return String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function setBar(crumb, actHtml=""){ $("#crumb").textContent=crumb; $("#barAct").innerHTML=actHtml; }
+function top0(){ window.scrollTo({top:0}); }
+const ICON = {
+  search:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  plus:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+  back:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+  chev:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`,
+  yes:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`,
+  no:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+};
+const backBtn = (fn, label="返回") => `<button class="iconbtn" type="button" onclick="${fn}" aria-label="${label}">${ICON.back}</button>`;
+const chips = (arr, cls) => `<div class="chips">${(arr||[]).map((x) => `<span class="chip ${cls}">${cls==="like"?ICON.yes:cls==="hate"?ICON.no:""}${esc(x)}</span>`).join("")}</div>`;
 
+// ── 名單首頁 ─────────────────────────────────────
 async function viewHome(q = "") {
+  setBar("名單", `<button class="btn sm" type="button" onclick="viewAdd()">${ICON.plus}建檔</button>`);
   app.innerHTML = `
-    <div class="topbar"><h1>全息圖速查</h1><button class="sm" onclick="viewAdd()">＋ 建檔</button></div>
-    <input id="q" placeholder="🔍 打名字快速查找…" value="${esc(q)}">
-    <div class="row sec" id="catbar">${["", ...CATS].map((c) =>
-      `<span class="chip tap${c === curCat ? " sel" : ""}" onclick="setCat('${c}')">${c || "全部"}</span>`).join("")}</div>
-    <div class="card sec"><div class="label">快速排盤（不存檔）</div>
-      <div class="row"><input id="qbd" type="date" style="flex:1">
-      <button class="sm" onclick="quickAnalyze()">排盤</button></div></div>
-    <div id="list" class="sec muted">載入中…</div>`;
+    <search>
+      <div class="search">${ICON.search}<label for="q" class="sr" hidden>搜尋名字</label>
+        <input id="q" type="search" placeholder="搜尋名字" value="${esc(q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+      <div class="filter" role="group" aria-label="分類篩選">${["", ...CATS].map((c) =>
+        `<button type="button" aria-pressed="${c === curCat}" onclick="setCat('${c}')">${c || "全部"}</button>`).join("")}</div>
+    </search>
+    <div class="card mist" style="margin-top:14px">
+      <h2>快速排盤 <small>不會存進名單</small></h2>
+      <form class="row-form" onsubmit="event.preventDefault();quickAnalyze()" style="display:flex;gap:8px">
+        <label for="qbd" hidden>生日</label>
+        <input id="qbd" name="birthday" type="date" required style="flex:1;background:var(--sheet)">
+        <button class="btn" type="submit">排盤</button>
+      </form>
+    </div>
+    <div class="listhead"><h2>我的名單</h2><span class="muted" id="count"></span></div>
+    <div id="list"><div class="skel"></div><div class="skel"></div></div>`;
   $("#q").oninput = deb(() => loadList($("#q").value), 250);
+  top0();
   loadList(q);
 }
-function setCat(c) { curCat = c; viewHome($("#q") ? $("#q").value : ""); }
+function setCat(c) {
+  curCat = c;
+  document.querySelectorAll(".filter button").forEach((b) => b.setAttribute("aria-pressed", String((b.textContent === "全部" ? "" : b.textContent) === c)));
+  renderList();
+}
 function renderList() {
   const people = curCat ? allPeople.filter((p) => (p.tags || []).includes(curCat)) : allPeople;
+  $("#count").textContent = people.length ? `${people.length} 位` : "";
   $("#list").innerHTML = people.length
-    ? people.map((p) => `<div class="person" onclick="viewPerson('${p.id}')">
-        <div><b>${esc(p.name)}</b>${p.main_n ? ` <b style="color:var(--gold2)">${p.main_n}號人</b> <span class="muted">${esc(p.doctrine||"")}</span>` : ""}
-          <div class="muted">${p.birthday}</div></div>
-        <div>${(p.tags||[]).map((t)=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")
-    : `<div class="muted">${curCat ? `「${esc(curCat)}」分類還沒有人。` : "還沒有名單，按右上「＋建檔」開始。"}</div>`;
+    ? `<ul class="people">${people.map((p) => `<li><button class="person" type="button" onclick="viewPerson('${p.id}')">
+        <span class="seal${p.main_n ? "" : " empty"}" aria-hidden="true">${p.main_n || "–"}</span>
+        <span class="who"><b>${esc(p.name)}</b>
+          <div>${p.doctrine ? `${esc(p.doctrine)}・` : ""}${esc(p.birthday)}</div></span>
+        ${(p.tags || []).filter((t) => CATS.includes(t)).slice(0, 1).map((t) => `<span class="chip tag">${esc(t)}</span>`).join("")}
+        <span class="go">${ICON.chev}</span></button></li>`).join("")}</ul>`
+    : `<div class="empty"><span class="seal empty" aria-hidden="true">–</span>
+        ${curCat ? `「${esc(curCat)}」分類還沒有人。` : `名單還是空的。<br>按右上角「建檔」加入第一位，<br>或先看看<a href="#" onclick="event.preventDefault();viewAbout()">使用說明</a>。`}</div>`;
 }
 async function loadList(q) {
   try {
     const { people } = await api("/people" + (q ? "?q=" + encodeURIComponent(q) : ""));
     allPeople = people;
     renderList();
-  } catch (e) { $("#list").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  } catch (e) { $("#list").innerHTML = `<div class="err" role="alert">${esc(e.message)}</div>`; }
 }
 
+// ── 建檔／編輯 ───────────────────────────────────
+function personForm(id, p, submitLabel) {
+  return `<form class="card" onsubmit="event.preventDefault();${id}" novalidate>
+      <div class="field"><label for="f_name">姓名</label>
+        <input id="f_name" name="name" required autocomplete="off" enterkeyhint="next" value="${esc(p?.name || "")}"></div>
+      <div class="field"><label for="f_bd">生日（西元國曆）</label>
+        <input id="f_bd" name="birthday" type="date" required value="${esc(p?.birthday || "")}"></div>
+      ${p ? "" : `<div class="field"><label for="f_cat">分類</label>
+        <select id="f_cat" name="cat"><option value="">未分類</option>${CATS.map((c) => `<option>${c}</option>`).join("")}</select></div>`}
+      <button class="btn" type="submit" style="width:100%">${submitLabel}</button>
+      <div id="msg" role="alert"></div></form>`;
+}
+function checkForm() {
+  const name = $("#f_name").value.trim(), bd = $("#f_bd").value;
+  if (!name) { $("#msg").innerHTML = `<div class="err">請填姓名。</div>`; $("#f_name").focus(); return null; }
+  if (!bd) { $("#msg").innerHTML = `<div class="err">請選生日。</div>`; $("#f_bd").focus(); return null; }
+  return { name, birthday: bd };
+}
 function viewAdd() {
-  app.innerHTML = `
-    <div class="topbar"><h1>建檔</h1><button class="ghost sm" onclick="viewHome()">← 返回</button></div>
-    <div class="card">
-      <div class="label">姓名</div><input id="f_name">
-      <div class="label sec">生日（國曆西元）</div><input id="f_bd" type="date">
-      <div class="label sec">分類</div>
-      <select id="f_cat"><option value="">未分類</option>${CATS.map((c) => `<option>${c}</option>`).join("")}</select>
-      <div class="sec"><button onclick="doAdd()">儲存並排盤</button></div>
-      <div id="msg"></div></div>`;
+  setBar("建檔", backBtn("viewHome()"));
+  app.innerHTML = `<h1 style="font-size:1.3rem;margin:4px 2px 14px">新增一位</h1>${personForm("doAdd()", null, "儲存並排盤")}`;
+  top0();
 }
 async function doAdd() {
+  const v = checkForm(); if (!v) return;
+  const btn = app.querySelector("button[type=submit]"); btn.disabled = true;
   try {
-    const v = $("#f_cat").value;
-    const tags = v ? [v] : [];
-    const { person } = await api("/people", { method: "POST",
-      body: JSON.stringify({ name: $("#f_name").value.trim(), birthday: $("#f_bd").value, tags }) });
+    const c = $("#f_cat").value;
+    const { person } = await api("/people", { method: "POST", body: JSON.stringify({ ...v, tags: c ? [c] : [] }) });
     viewPerson(person.id);
-  } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+function viewEdit() {
+  const p = window.curPerson; if (!p) return;
+  setBar("編輯", backBtn(`viewPerson('${p.id}')`));
+  app.innerHTML = `<h1 style="font-size:1.3rem;margin:4px 2px 14px">編輯 ${esc(p.name)}</h1>${personForm(`doSaveEdit('${p.id}')`, p, "儲存並重新排盤")}`;
+  top0();
+}
+async function doSaveEdit(id) {
+  const v = checkForm(); if (!v) return;
+  const btn = app.querySelector("button[type=submit]"); btn.disabled = true;
+  try {
+    await api("/people/" + id, { method: "PATCH", body: JSON.stringify(v) });
+    toast("已更新");
+    viewPerson(id);
+  } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; btn.disabled = false; }
 }
 
+// ── 排盤結果 ─────────────────────────────────────
 async function quickAnalyze() {
   const bd = $("#qbd").value;
-  if (!bd) return;
+  if (!bd) { toast("請先選生日"); $("#qbd").focus(); return; }
   try { const { analysis } = await api("/analyze?birthday=" + bd); renderAnalysis(null, analysis); }
-  catch (e) { alert(e.message); }
+  catch (e) { toast(e.message); }
 }
 async function viewPerson(id) {
-  app.innerHTML = "載入中…";
+  app.innerHTML = `<div class="skel" style="height:140px"></div><div class="skel" style="height:320px"></div>`;
   try { const { person, analysis } = await api("/people/" + id); renderAnalysis(person, analysis); }
-  catch (e) { app.innerHTML = `<div class="err">${esc(e.message)}</div><button onclick="viewHome()">返回</button>`; }
+  catch (e) { app.innerHTML = `<div class="err" role="alert">${esc(e.message)}</div><button class="btn quiet" type="button" onclick="viewHome()">回到名單</button>`; }
 }
 
 function renderAnalysis(person, a) {
   window.curPerson = person;
   const c = a.chart, m = a.main, d = a.doctrine;
-  const chips = (arr, cls) => arr.map((x) => `<span class="chip ${cls}">${esc(x)}</span>`).join("");
-  const curCatOf = person ? (person.tags || []).find((t) => CATS.includes(t)) || "" : "";
+  const catOf = person ? (person.tags || []).find((t) => CATS.includes(t)) || "" : "";
+  const isSelf = person && (person.tags || []).includes("本人");
+  setBar(person ? person.name : "快速排盤", backBtn("viewHome()", "回到名單"));
   app.innerHTML = `
-    <div class="topbar">
-      <div class="row"><h1>${person ? esc(person.name) : "快速排盤"}</h1>
-      ${person ? `<select onchange="setPersonCat('${person.id}', this.value)"
-        style="width:auto;padding:6px 10px;font-size:.9rem;border-radius:999px">
-        <option value="">未分類</option>
-        ${CATS.map((cat) => `<option${cat === curCatOf ? " selected" : ""}>${cat}</option>`).join("")}
-      </select>` : ""}</div>
-      <button class="ghost sm" onclick="viewHome()">← 返回</button></div>
-    <div class="row" style="margin:0 0 10px;justify-content:space-between">
-      <span class="muted">${esc(a.birthday||"")}｜主性格 <b style="color:var(--gold2)">${m.n} 號人</b>｜${esc(d.label)}</span>
-      <span class="row">${person ? `<button class="ghost sm" onclick="viewEdit()">✎ 編輯</button>` : ""}
-      ${person && !(person.tags||[]).includes("本人") ? `<button class="ghost sm" onclick="goCompare()">⇄ 本人對照</button>` : ""}</span>
-    </div>
-
-    <div class="card"><div class="label">全息圖</div>${chartSvg(c)}
-      ${weightGrid(a)}
-      <div class="muted sec">多（${esc(a.presenceMeaning?.many||"")}）：${a.presence.many.join("、")||"—"}<br>
-      剛好（${esc(a.presenceMeaning?.just||"")}）：${a.presence.just.join("、")||"—"}<br>
-      內沒外有：${a.presence.outer_only.join("、")||"—"}｜內外皆無（${esc(a.presenceMeaning?.none||"")}）：${a.presence.none.join("、")||"—"}</div>
-    </div>
-
-    <div class="card gold">
-      <div class="row" style="justify-content:space-between">
-        <div><span class="bignum">${m.n}</span><div class="muted">主性格 60%</div></div>
-        <div style="text-align:right"><div style="color:var(--gold2);font-weight:600">${esc(d.label)}｜${esc(d.talk)}</div>
-        <div class="muted">${esc(d.live)}・${esc(d.money)}</div></div>
+    <section class="card" aria-labelledby="pname">
+      <div class="hero">
+        <span class="seal lg" aria-label="主性格 ${m.n} 號">${m.n}</span>
+        <div class="t">
+          <h1 id="pname">${person ? esc(person.name) : "快速排盤"}</h1>
+          <div class="doc">${m.n} 號人・${esc(d.label)}｜${esc(d.talk)}</div>
+          <div class="meta">${esc(a.birthday || "")}・${esc(d.live)}・${esc(d.money)}</div>
+        </div>
       </div>
-      <div class="sec"><div class="label">溝通風格</div>${esc(d.style)}</div>
-      ${a.persuasion ? `<div class="sec"><div class="label">說服路線</div><b style="color:var(--gold2)">${esc(a.persuasion)}</b></div>` : ""}
-      ${a.buy || a.consume ? `<div class="sec"><div class="label">消費觀</div>${esc(a.buy||"")}${a.consume ? `<br>${m.n} 號：${esc(a.consume)}` : ""}</div>` : ""}
-      ${a.visionaryTimeline ? `<div class="sec muted">${esc(a.visionaryTimeline)}</div>` : ""}
-      <div class="sec"><div class="label">他喜歡</div>${chips(m.comm.like, "like")}</div>
-      <div><div class="label">他討厭（踩了就掉單）</div>${chips(m.comm.hate, "hate")}</div>
-    </div>
+      ${person ? `<div class="actions">
+        <label for="pcat" hidden>分類</label>
+        <select id="pcat" class="pill" onchange="setPersonCat('${person.id}', this.value)">
+          <option value="">未分類</option>${CATS.map((cat) => `<option${cat === catOf ? " selected" : ""}>${cat}</option>`).join("")}
+        </select>
+        <span style="flex:1"></span>
+        <button class="btn sm quiet" type="button" onclick="viewEdit()">編輯</button>
+        ${isSelf ? "" : `<button class="btn sm" type="button" onclick="goCompare()">本人對照</button>`}
+      </div>` : `<p class="muted" style="margin-top:12px">這是快速排盤，不會存進名單。要留下來，請用「建檔」。</p>`}
+    </section>
 
-    ${(a.combos||[]).length ? `<div class="card"><div class="label">組合特質（內圈同時具備）</div>
-      ${a.combos.map((cb)=>`<div><b style="color:var(--gold2)">${cb.nums.join("·")}</b>${cb.label?` <span class="chip">${esc(cb.label)}</span>`:""}｜${esc(cb.text)}</div>`).join("")}</div>` : ""}
+    <nav class="secnav" aria-label="本頁段落">
+      <a href="#s-chart">全息圖</a><a href="#s-deal">溝通成交</a><a href="#s-main">主性格</a>
+      ${(a.deep || []).length || (a.combos || []).length || (a.haveMissing || []).length ? `<a href="#s-more">組合與細節</a>` : ""}
+      ${person ? `<a href="#s-notes">複盤筆記</a>` : ""}
+    </nav>
 
-    ${(a.haveMissing||[]).length ? `<div class="card"><div class="label">有無判讀</div>
-      ${a.haveMissing.map((h)=>`<div><b>${h.has?"有":"沒"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}</div>` : ""}
+    <section class="card" id="s-chart" aria-labelledby="h-chart">
+      <h2 id="h-chart">全息圖 <small>內圈權重：主性格 60%・左右星位各 10%・其餘各 5%</small></h2>
+      ${chartSvg(c)}
+      ${weightGrid(a)}
+      <dl class="kv legend">
+        <dt>多</dt><dd>${a.presence.many.join("、") || "—"}${a.presenceMeaning?.many ? `<span class="muted">｜${esc(a.presenceMeaning.many)}</span>` : ""}</dd>
+        <dt>剛好</dt><dd>${a.presence.just.join("、") || "—"}${a.presenceMeaning?.just ? `<span class="muted">｜${esc(a.presenceMeaning.just)}</span>` : ""}</dd>
+        <dt>內沒外有</dt><dd>${a.presence.outer_only.join("、") || "—"}</dd>
+        <dt>內外皆無</dt><dd>${a.presence.none.join("、") || "—"}${a.presenceMeaning?.none ? `<span class="muted">｜${esc(a.presenceMeaning.none)}</span>` : ""}</dd>
+      </dl>
+    </section>
 
-    <div class="card">
-      <div class="label">主性格 ${m.n}｜${esc(m.gift)}（五行屬${esc(m.five)}）</div>
-      <div>天賦：${esc(m.talent)}｜個性：${esc(m.persona)}</div>
-      <div>自我期望：<b>${esc(m.expect)}</b></div>
-      <div class="sec"><div class="label">高能量</div>${chips(m.high, "like")}</div>
-      <div><div class="label">低能量</div>${chips(m.low, "hate")}</div>
-      ${(m.depth||[]).length ? `<div class="sec"><div class="label">課堂筆記</div>
-        ${m.depth.map((li)=>`<div>・${esc(li)}</div>`).join("")}</div>` : ""}
-    </div>
+    <section class="card" id="s-deal" aria-labelledby="h-deal">
+      <h2 id="h-deal">溝通成交</h2>
+      <div class="callout"><span class="lab">溝通風格</span>${esc(d.style)}</div>
+      ${a.persuasion ? `<div class="callout"><span class="lab">說服路線</span><b>${esc(a.persuasion)}</b></div>` : ""}
+      ${a.buy || a.consume ? `<div class="callout"><span class="lab">消費觀</span>${esc(a.buy || "")}${a.consume ? `<br>${m.n} 號：${esc(a.consume)}` : ""}</div>` : ""}
+      ${a.visionaryTimeline ? `<p class="muted">${esc(a.visionaryTimeline)}</p>` : ""}
+      <h3>他喜歡</h3>${chips(m.comm.like, "like")}
+      <h3>他討厭（踩了就掉單）</h3>${chips(m.comm.hate, "hate")}
+      <div class="pair">
+        <div><span class="lab">${esc(a.icebreaker.note || "破冰切入（左星位 10%）")}</span>
+          <div><span class="num">${a.icebreaker.n}</span>${esc(a.icebreaker.gift)}｜${esc(a.icebreaker.talent)}</div>
+          ${a.icebreaker.high ? `<div style="margin-top:6px">${chips(a.icebreaker.high, "like")}</div>` : ""}</div>
+        <div><span class="lab">${esc(a.innerCode.note || "右星位 10%")}</span>
+          <div><span class="num">${a.innerCode.n}</span>${esc(a.innerCode.gift)}｜${esc(a.innerCode.talent || "")}</div>
+          ${a.innerCode.expect ? `<div class="muted" style="margin-top:4px">期望「${esc(a.innerCode.expect)}」</div>` : ""}</div>
+      </div>
+      ${a.outerOnlyNote ? `<h3>內沒外有（${esc(a.outerOnlyNote.meaning)}）</h3>${chips(a.outerOnlyNote.gifts, "")}` : ""}
+    </section>
 
-    <div class="card">
-      <div class="label">${esc(a.icebreaker.note||"破冰切入（左星位 10%）")}</div>
-      <div><b>${a.icebreaker.n}</b>｜${esc(a.icebreaker.gift)}｜${esc(a.icebreaker.talent)}</div>
-      ${a.icebreaker.high ? `<div>${chips(a.icebreaker.high, "like")}</div>` : ""}
-      <div class="sec"><div class="label">${esc(a.innerCode.note||"右星位 10%")}</div>
-      <div><b>${a.innerCode.n}</b>｜${esc(a.innerCode.gift)}｜${esc(a.innerCode.talent||"")}
-      ${a.innerCode.expect ? `・期望「${esc(a.innerCode.expect)}」` : ""}</div></div>
-      ${a.outerOnlyNote ? `<div class="sec"><div class="label">內沒外有（${esc(a.outerOnlyNote.meaning)}）</div>
-        ${a.outerOnlyNote.gifts.map((g)=>`<span class="chip">${esc(g)}</span>`).join("")}</div>` : ""}
-    </div>
+    <section class="card" id="s-main" aria-labelledby="h-main">
+      <h2 id="h-main">主性格 ${m.n}・${esc(m.gift)} <small>五行屬${esc(m.five)}</small></h2>
+      <dl class="kv"><dt>天賦</dt><dd>${esc(m.talent)}</dd><dt>個性</dt><dd>${esc(m.persona)}</dd><dt>自我期望</dt><dd><b>${esc(m.expect)}</b></dd></dl>
+      <h3>高能量</h3>${chips(m.high, "like")}
+      <h3>低能量</h3>${chips(m.low, "hate")}
+      ${(m.depth || []).length ? `<h3>課堂筆記</h3><ul style="padding-inline-start:1.2em">${m.depth.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>` : ""}
+    </section>
 
-    ${(a.deep||[]).map((s)=>`<div class="card">
-      <div class="label">${esc(s.title)}</div>
-      ${s.note ? `<div class="muted" style="margin-bottom:6px">${esc(s.note)}</div>` : ""}
-      ${s.nums.map((x)=>`<div>${x.tag?`<span class="muted">${esc(x.tag)} </span>`:""}<b>${x.n}</b>｜${esc(x.gift)}｜${esc(x.talent)}</div>`).join("")}
-    </div>`).join("")}
+    ${(a.combos || []).length || (a.haveMissing || []).length || (a.deep || []).length ? `<section class="card" id="s-more" aria-labelledby="h-more">
+      <h2 id="h-more">組合與細節</h2>
+      ${(a.combos || []).length ? `<h3 style="margin-top:0">組合特質（內圈同時具備）</h3>
+        ${a.combos.map((cb) => `<div class="line"><span class="num">${cb.nums.join("·")}</span>${cb.label ? `<span class="chip tag">${esc(cb.label)}</span> ` : ""}${esc(cb.text)}</div>`).join("")}` : ""}
+      ${(a.haveMissing || []).length ? `<h3>有無判讀</h3>
+        ${a.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
+      ${(a.deep || []).map((s) => `<h3>${esc(s.title)}</h3>${s.note ? `<p class="muted">${esc(s.note)}</p>` : ""}
+        ${s.nums.map((x) => `<div class="line">${x.tag ? `<span class="muted">${esc(x.tag)}　</span>` : ""}<span class="num">${x.n}</span>${esc(x.gift)}｜${esc(x.talent)}</div>`).join("")}`).join("")}
+    </section>` : ""}
 
-    ${person ? `<div class="card"><div class="label">複盤筆記</div>
-      <div id="notes">${(person.notes||[]).map((n)=>`<div class="note">${n.verdict?`<span class="chip ${n.verdict==="準"?"like":n.verdict==="不準"?"hate":""}">${esc(n.verdict)}</span> `:""}${esc(n.text)}<div class="muted">${n.ts.slice(0,10)}</div></div>`).join("")||'<div class="muted">還沒有筆記</div>'}</div>
-      <div class="sec"><textarea id="newnote" rows="2" placeholder="這次聊完：哪裡準、哪裡不準、下一步…"></textarea></div>
-      <div class="row" style="margin-top:6px"><span class="label" style="margin:0">這次判讀：</span>${["準","部分","不準"].map((v)=>`<span class="chip tap" data-v="${v}" onclick="selVerd(this)">${v}</span>`).join("")}</div>
-      <div class="row sec"><button class="sm" onclick="addNote('${person.id}')">存筆記</button>
-      <button class="ghost sm" onclick="delPerson('${person.id}', this)">刪除此人</button></div></div>` : ""}`;
+    ${person ? `<section class="card" id="s-notes" aria-labelledby="h-notes">
+      <h2 id="h-notes">複盤筆記 <small>每次談完記一筆，越用越準</small></h2>
+      <div>${(person.notes || []).map((n) => `<div class="note">${n.verdict ? `<span class="verdict ${n.verdict === "準" ? "ok" : n.verdict === "不準" ? "no" : ""}">${esc(n.verdict)}</span>` : ""}${esc(n.text)}<div class="d">${esc(n.ts.slice(0, 10))}</div></div>`).join("") || `<p class="muted">還沒有筆記。</p>`}</div>
+      <div class="divider"></div>
+      <div class="field"><label for="newnote">這次聊完的觀察</label>
+        <textarea id="newnote" rows="3" placeholder="哪裡準、哪裡不準、下一步…"></textarea></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="lab" id="vlab">這次判讀</span>
+        <div class="seg" role="group" aria-labelledby="vlab">${["準", "部分", "不準"].map((v) => `<button type="button" aria-pressed="false" data-v="${v}" onclick="selVerd(this)">${v}</button>`).join("")}</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;justify-content:space-between">
+        <button class="btn" type="button" onclick="addNote('${person.id}', this)">儲存筆記</button>
+        <button class="btn sm danger" type="button" onclick="delPerson('${person.id}', this)">刪除此人</button>
+      </div>
+    </section>` : ""}`;
+  top0();
 }
 
 function weightGrid(a) {
   const w = a.presence?.weight || {}; // 內圈 7 位權重加總（主60/星10·10/其餘各5）
   const nums = Array.from({ length: 9 }, (_, i) => i + 1);
-  const missing = nums.filter((n) => !w[n]);
-  return `${missing.length ? `<div class="sec"><span class="label">內圈缺少：</span>${missing.map((n)=>`<span class="chip miss">${n}</span>`).join("")}</div>` : ""}
-  <div class="grid9">${nums.map((n)=>`<div class="cell ${w[n] ? "on" : "zero"}"><b>${n}</b><div class="muted">${w[n] || 0}%</div></div>`).join("")}</div>`;
+  return `<div class="grid9" role="list" aria-label="1 到 9 號的內圈權重">${nums.map((n) => `<div class="cell${w[n] ? "" : " zero"}" role="listitem" aria-label="${n} 號 ${w[n] || 0}%${w[n] ? "" : "，內圈缺少"}">
+      <span class="n">${n}</span><span class="p">${w[n] || 0}%</span><div class="bar"><i style="width:${Math.min(100, w[n] || 0)}%"></i></div></div>`).join("")}</div>`;
 }
 
 function chartSvg(c) {
-  const t = (x, y, v, size = 20, color = "var(--tx)", w = 400) =>
+  const t = (x, y, v, size = 20, color = "var(--ink)", w = 500) =>
     `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" font-weight="${w}" fill="${color}">${v}</text>`;
-  return `<svg viewBox="0 0 360 300" style="width:100%;max-width:360px;display:block;margin:0 auto">
-    ${t(180, 28, c.R, 22, "var(--gold2)", 700)}
-    ${t(150, 58, c.Q)} ${t(210, 58, c.P)}
-    <path d="M85 115 Q180 42 275 115" stroke="var(--line)" fill="none" stroke-width="2"/>
-    ${t(18, 112, c.S, 18, "var(--gold)", 700)} ${t(37, 112, "=", 14, "var(--dim)")} ${t(56, 112, c.X, 17, "var(--dim)")} ${t(76, 112, c.W, 17, "var(--dim)")}
-    ${t(284, 112, c.V, 17, "var(--dim)")} ${t(304, 112, c.U, 17, "var(--dim)")} ${t(323, 112, "=", 14, "var(--dim)")} ${t(342, 112, c.T, 18, "var(--gold)", 700)}
-    ${t(180, 122, c.O, 34, "var(--gold2)", 700)}
-    <text x="180" y="142" font-size="11" text-anchor="middle" fill="var(--dim)">主性格</text>
-    <line x1="100" y1="165" x2="260" y2="165" stroke="var(--line)" stroke-width="2"/>
-    ${t(140, 196, c.M, 24)} ${t(220, 196, c.N, 24)}
-    <line x1="70" y1="215" x2="290" y2="215" stroke="var(--line)" stroke-width="2"/>
-    ${t(100, 248, c.I, 24, "var(--gold)", 700)} ${t(153, 248, c.J, 24)} ${t(207, 248, c.K, 24)} ${t(260, 248, c.L, 24, "var(--gold)", 700)}
-    <text x="100" y="265" font-size="10" text-anchor="middle" fill="var(--gold)">★破冰</text>
-    <text x="260" y="265" font-size="10" text-anchor="middle" fill="var(--gold)">★卡點</text>
-    ${t(180, 292, c.digits.join(" "), 14, "var(--dim)")}
+  const dim = "var(--ink-3)", acc = "var(--celadon)", rule = "var(--rule-strong)";
+  return `<svg class="chart" viewBox="0 0 360 310" role="img" aria-label="全息圖：主性格 ${c.O}，左星位 ${c.I}，右星位 ${c.L}">
+    <path d="M88 116 L180 42 L272 116" fill="none" stroke="${rule}" stroke-width="1.2" stroke-linejoin="round"/>
+    ${t(180, 30, c.R, 20, acc, 700)}
+    ${t(152, 88, c.Q, 18)} ${t(208, 88, c.P, 18)}
+    ${t(20, 127, c.S, 18, acc, 700)} ${t(38, 127, "=", 13, dim)} ${t(56, 127, c.X, 16, dim)} ${t(76, 127, c.W, 16, dim)}
+    ${t(284, 127, c.V, 16, dim)} ${t(304, 127, c.U, 16, dim)} ${t(322, 127, "=", 13, dim)} ${t(340, 127, c.T, 18, acc, 700)}
+    <rect x="152" y="98" width="56" height="56" rx="14" fill="var(--celadon-mist)" stroke="${acc}" stroke-opacity=".45"/>
+    ${t(180, 138, c.O, 32, acc, 700)}
+    <text x="180" y="172" font-size="11" text-anchor="middle" fill="${dim}" style="font-family:var(--sans)">主性格</text>
+    <line x1="96" y1="186" x2="264" y2="186" stroke="${rule}" stroke-width="1"/>
+    ${t(140, 214, c.M, 22)} ${t(220, 214, c.N, 22)}
+    <line x1="60" y1="230" x2="300" y2="230" stroke="${rule}" stroke-width="1"/>
+    ${t(96, 262, c.I, 22, acc, 700)} ${t(152, 262, c.J, 22)} ${t(208, 262, c.K, 22)} ${t(264, 262, c.L, 22, acc, 700)}
+    <text x="96" y="280" font-size="10.5" text-anchor="middle" fill="${acc}" style="font-family:var(--sans)">破冰</text>
+    <text x="264" y="280" font-size="10.5" text-anchor="middle" fill="${acc}" style="font-family:var(--sans)">卡點</text>
+    ${t(180, 304, c.digits.join(" "), 13, dim, 500)}
   </svg>`;
 }
 
 async function setPersonCat(id, cat) {
   const keep = (window.curPerson?.tags || []).filter((t) => !CATS.includes(t)); // 保留非分類的舊標籤
   const tags = cat ? [cat, ...keep] : keep;
-  await api("/people/" + id, { method: "PATCH", body: JSON.stringify({ tags }) });
-  if (window.curPerson) window.curPerson.tags = tags;
+  try {
+    await api("/people/" + id, { method: "PATCH", body: JSON.stringify({ tags }) });
+    if (window.curPerson) window.curPerson.tags = tags;
+    toast(cat ? `已改為「${cat}」` : "已改為未分類");
+  } catch (e) { toast(e.message); }
 }
 function selVerd(el) {
-  const on = el.classList.contains("sel");
-  el.parentElement.querySelectorAll(".chip").forEach((c) => c.classList.remove("sel"));
-  if (!on) el.classList.add("sel");
+  const on = el.getAttribute("aria-pressed") === "true";
+  el.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  if (!on) el.setAttribute("aria-pressed", "true");
 }
-async function addNote(id) {
+async function addNote(id, btn) {
   const text = $("#newnote").value.trim();
-  if (!text) return;
-  const verdict = document.querySelector('[data-v].sel')?.dataset.v || null;
-  await api("/people/" + id, { method: "PATCH", body: JSON.stringify({ add_note: text, verdict }) });
-  viewPerson(id);
+  if (!text) { toast("先寫下這次的觀察"); $("#newnote").focus(); return; }
+  const verdict = document.querySelector('.seg [aria-pressed="true"]')?.dataset.v || null;
+  btn.disabled = true;
+  try {
+    await api("/people/" + id, { method: "PATCH", body: JSON.stringify({ add_note: text, verdict }) });
+    toast("筆記已儲存");
+    await viewPerson(id);
+    document.getElementById("s-notes")?.scrollIntoView();
+  } catch (e) { toast(e.message); btn.disabled = false; }
 }
 async function goCompare() {
   const other = window.curPerson;
@@ -277,67 +589,109 @@ async function goCompare() {
   try {
     const { people } = await api("/people");
     const selfP = people.find((p) => (p.tags || []).includes("本人"));
-    if (!selfP) return alert("請先把自己建檔，分類選「本人」，就能用對照功能。");
+    if (!selfP) return toast("請先替自己建檔，分類選「本人」，就能使用本人對照。");
     const [meR, otR] = await Promise.all([api("/people/" + selfP.id), api("/people/" + other.id)]);
     renderCompare(meR, otR);
-  } catch (e) { alert(e.message); }
+  } catch (e) { toast(e.message); }
 }
 function renderCompare(meR, otR) {
   const me = meR.analysis, ot = otR.analysis;
-  const chip = (arr, cls) => arr.map((x) => `<span class="chip ${cls}">${esc(x)}</span>`).join("");
+  setBar("本人對照", backBtn(`viewPerson('${otR.person.id}')`));
   app.innerHTML = `
-    <div class="topbar"><h1>成交 ${esc(otR.person.name)}</h1>
-      <button class="ghost sm" onclick="viewPerson('${otR.person.id}')">← 返回</button></div>
-    <div class="muted" style="margin:0 0 10px">我 <b style="color:var(--gold2)">${me.main.n} 號人</b>（${esc(me.doctrine.label)}） → 對方 <b style="color:var(--gold2)">${ot.main.n} 號人</b>（${esc(ot.doctrine.label)}）</div>
+    <section class="card">
+      <div style="display:flex;align-items:center;justify-content:center;gap:14px;text-align:center">
+        <div><span class="seal lg" style="margin:0 auto">${me.main.n}</span><div class="muted" style="margin-top:6px">我｜${esc(me.doctrine.label)}</div></div>
+        <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8h24m-6-6 6 6-6 6" fill="none" stroke="var(--ink-4)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><span class="seal lg" style="margin:0 auto">${ot.main.n}</span><div class="muted" style="margin-top:6px">${esc(otR.person.name)}｜${esc(ot.doctrine.label)}</div></div>
+      </div>
+      <h1 style="font-size:1.3rem;text-align:center;margin-top:14px">怎麼跟 ${esc(otR.person.name)} 談</h1>
+    </section>
 
-    <div class="card gold">
-      <div class="label">怎麼成交他</div>
-      <div>🚪 <b>破冰</b>：從 <b style="color:var(--gold2)">${ot.icebreaker.n}</b>｜${esc(ot.icebreaker.gift)} 切入（左星位）</div>
-      <div class="sec">🎯 <b>主軸</b>：<b style="color:var(--gold2)">${esc(ot.doctrine.talk)}</b>｜${esc(ot.doctrine.money)}${ot.buy ? `<br><span class="muted">${esc(ot.buy)}</span>` : ""}</div>
-      ${ot.persuasion ? `<div class="sec">🗣 <b>說服路線</b>：<b style="color:var(--gold2)">${esc(ot.persuasion)}</b></div>` : ""}
-      ${ot.visionaryTimeline ? `<div class="muted">${esc(ot.visionaryTimeline)}</div>` : ""}
-      <div class="sec"><div class="label">做這些（他喜歡）</div>${chip(ot.main.comm.like, "like")}</div>
-      <div><div class="label">千萬別踩（他討厭）</div>${chip(ot.main.comm.hate, "hate")}</div>
-      ${(ot.haveMissing||[]).length ? `<div class="sec"><div class="label">應對要點</div>
-        ${ot.haveMissing.map((h)=>`<div>・<b>${h.has?"有":"沒"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}</div>` : ""}
-      <div class="sec">⚠ <b>卡點</b>：<b style="color:var(--gold2)">${ot.innerCode.n}</b>｜${esc(ot.innerCode.gift)}（右星位——談不動時，卡的多半在這）</div>
-    </div>
+    <section class="card">
+      <h2>談的順序</h2>
+      <div class="callout"><span class="lab">1・破冰（左星位）</span>從 <span class="num">${ot.icebreaker.n}</span><b>${esc(ot.icebreaker.gift)}</b> 切入</div>
+      <div class="callout"><span class="lab">2・主軸</span><b>${esc(ot.doctrine.talk)}</b>｜${esc(ot.doctrine.money)}${ot.buy ? `<div class="muted">${esc(ot.buy)}</div>` : ""}</div>
+      ${ot.persuasion ? `<div class="callout"><span class="lab">3・說服路線</span><b>${esc(ot.persuasion)}</b></div>` : ""}
+      ${ot.visionaryTimeline ? `<p class="muted">${esc(ot.visionaryTimeline)}</p>` : ""}
+      <div class="callout" style="border-color:var(--hate)"><span class="lab">卡點（右星位）</span><span class="num">${ot.innerCode.n}</span><b>${esc(ot.innerCode.gift)}</b>——談不動時，卡的多半在這</div>
+      <h3>做這些（他喜歡）</h3>${chips(ot.main.comm.like, "like")}
+      <h3>千萬別踩（他討厭）</h3>${chips(ot.main.comm.hate, "hate")}
+      ${(ot.haveMissing || []).length ? `<h3>應對要點</h3>${ot.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
+    </section>
 
-    <div class="card">
-      <div class="label">我要小心什麼</div>
-      <div><div class="label">我的低能量（在他面前收斂）</div>${chip(me.main.low, "hate")}</div>
-      <div class="sec"><div class="label">對照上面「他討厭」逐一檢查——你的低能量撞到他的雷，單就掉了</div></div>
-      <div><div class="label">我的高能量（放大這些優勢）</div>${chip(me.main.high, "like")}</div>
-      ${me.doctrine.key !== ot.doctrine.key ? `<div class="sec muted">提醒：你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），對方是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）——別用你自己習慣被打動的方式去談他。</div>` : ""}
-    </div>`;
+    <section class="card">
+      <h2>我要留意什麼</h2>
+      <h3 style="margin-top:0">我的低能量（在他面前收斂）</h3>${chips(me.main.low, "hate")}
+      <p class="muted" style="margin-top:8px">對照上面「他討厭」逐項檢查——你的低能量撞上他的雷，單就掉了。</p>
+      <h3>我的高能量（放大這些優勢）</h3>${chips(me.main.high, "like")}
+      ${me.doctrine.key !== ot.doctrine.key ? `<div class="callout" style="margin-top:14px">你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），對方是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）——別用你自己習慣被打動的方式去談他。</div>` : ""}
+    </section>`;
+  top0();
 }
 async function delPerson(id, el) {
-  if (el && !el.dataset.armed) {  // 按兩次確認（LINE 內建瀏覽器可能擋 confirm 彈窗）
-    el.dataset.armed = "1"; el.textContent = "⚠ 再按一次確認刪除";
-    setTimeout(() => { el.dataset.armed = ""; el.textContent = "刪除此人"; }, 3000);
+  if (el && !el.classList.contains("armed")) {  // 按兩次確認（LINE 內建瀏覽器可能擋 confirm 彈窗）
+    el.classList.add("armed"); el.textContent = "再按一次確認刪除";
+    setTimeout(() => { el.classList.remove("armed"); el.textContent = "刪除此人"; }, 3000);
     return;
   }
-  await api("/people/" + id, { method: "DELETE" });
-  viewHome();
+  try { await api("/people/" + id, { method: "DELETE" }); toast("已刪除"); viewHome(); }
+  catch (e) { toast(e.message); }
 }
-function viewEdit() {
-  const p = window.curPerson; if (!p) return;
+
+// ── 關於與使用說明 ───────────────────────────────
+function viewAbout(anchor) {
+  setBar("關於與使用說明", backBtn("viewHome()", "回到名單"));
   app.innerHTML = `
-    <div class="topbar"><h1>編輯 ${esc(p.name)}</h1>
-      <button class="ghost sm" onclick="viewPerson('${p.id}')">← 返回</button></div>
-    <div class="card">
-      <div class="label">姓名</div><input id="e_name" value="${esc(p.name)}">
-      <div class="label sec">生日（國曆西元）</div><input id="e_bd" type="date" value="${p.birthday}">
-      <div class="sec"><button onclick="doSaveEdit('${p.id}')">儲存並重新排盤</button></div>
-      <div id="msg"></div></div>`;
+    <article class="about">
+      <section class="card">
+        <span class="lab">關於這個工具</span>
+        <h1>見客戶前，<br>三十秒複習他的溝通方式</h1>
+        <p class="lead">輸入生日排出全息圖，再把結果整理成「怎麼開場、談什麼、哪裡別踩」的重點。適合業務、顧問與需要經營人脈的人。</p>
+      </section>
+
+      <section class="card">
+        <h2>怎麼用</h2>
+        <ol class="steps">
+          <li><div><b>建檔</b><div class="muted">填姓名、生日，選個分類（潛客、客戶、夥伴…）。只想看一下，用首頁的「快速排盤」，不會存檔。</div></div></li>
+          <li><div><b>見面前看重點</b><div class="muted">「溝通成交」區塊整理了溝通風格、說服路線、他喜歡與討厭的事、破冰點與卡點。</div></div></li>
+          <li><div><b>先替自己建檔，分類選「本人」</b><div class="muted">之後在任何人的頁面按「本人對照」，就會列出談的順序，以及你自己要收斂的地方。</div></div></li>
+          <li><div><b>談完記一筆複盤</b><div class="muted">記下哪裡準、哪裡不準，下次見面前一起看。</div></div></li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>怎麼讀全息圖</h2>
+        <p class="muted">內圈七個位置的影響力不同：</p>
+        <div class="weights"><div><b>60%</b><span class="muted">主性格</span></div><div><b>各 10%</b><span class="muted">左右星位</span></div><div><b>各 5%</b><span class="muted">其餘四位</span></div></div>
+        <dl class="kv" style="margin-top:14px">
+          <dt>左星位</dt><dd>破冰切入點</dd>
+          <dt>右星位</dt><dd>卡點：談不動時多半卡在這</dd>
+          <dt>多</dt><dd>出現量 10% 以上，特質明顯</dd>
+          <dt>剛好</dt><dd>出現量 5%，適中</dd>
+          <dt>內沒外有</dt><dd>先天沒有、後天練出來，多半表現在工作與對外</dd>
+          <dt>內外皆無</dt><dd>真正缺少的特質</dd>
+        </dl>
+      </section>
+
+      <section class="card" id="privacy">
+        <h2>資料與隱私</h2>
+        <ul style="padding-inline-start:1.2em" class="stack">
+          <li>用 LINE 帳號登入，不另外設密碼。</li>
+          <li>你建的名單和筆記，只有你自己的 LINE 帳號看得到。</li>
+          <li>排盤只需要生日，不需要對方的電話或其他資料。</li>
+          <li>刪除一個人，他的生日和筆記會一起刪掉。</li>
+        </ul>
+      </section>
+
+      <section class="card mist">
+        <h2>使用提醒</h2>
+        <p>排盤結果是溝通時的參考，不是對一個人的定論。實際相處的觀察，請記在複盤筆記裡，以你看到的為準。</p>
+        <p class="muted" style="margin-top:10px">內容整理自上課筆記，供個人學習與溝通參考，不代表原課程或任何機構的官方說法。</p>
+      </section>
+    </article>`;
+  if (anchor) document.getElementById(anchor)?.scrollIntoView(); else top0();
 }
-async function doSaveEdit(id) {
-  try {
-    await api("/people/" + id, { method: "PATCH",
-      body: JSON.stringify({ name: $("#e_name").value.trim(), birthday: $("#e_bd").value }) });
-    viewPerson(id);
-  } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
-}
+
 function deb(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
 
 // ── DEV 假資料（僅本機看版面用，非真規則文案）──
@@ -346,7 +700,7 @@ function devApi(path, opt) {
     chart: { digits: [0,6,1,0,1,9,8,0], I:6,J:1,K:1,L:8,M:7,N:9,O:7,P:5,Q:7,R:3,S:3,T:9,U:8,V:1,W:8,X:4 },
     presence: { many: [1,6,7,8], just: [9], outer_only: [3,4,5], none: [2],
       weight: {1:10, 2:0, 3:0, 4:0, 5:0, 6:10, 7:65, 8:10, 9:5} },
-    doctrine: { label: "示意主義", talk: "談XX", live: "活在示意中", money: "示意金錢觀", style: "示意溝通風格文案" },
+    doctrine: { key: "x", label: "示意主義", talk: "談XX", live: "活在示意中", money: "示意金錢觀", style: "示意溝通風格文案" },
     main: { n: 7, gift: "示意 特質", five: "示", talent: "示意能力", persona: "示意個性", expect: "示意期望",
       high: ["示意高1","示意高2"], low: ["示意低1","示意低2"], comm: { like: ["示意喜歡A","示意喜歡B"], hate: ["示意討厭A"] },
       depth: ["示意課堂筆記一", "示意課堂筆記二"] },
@@ -363,14 +717,17 @@ function devApi(path, opt) {
       { title: "外圈 21–40 歲｜工作·人際", note: "示意外圈說明", nums: [{n:4,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{tag:"總",n:3,gift:"示意",talent:"示意能力"}] },
     ],
     outerOnlyNote: { nums: [3,4,5], meaning: "示意說明", gifts: ["3＝示意","4＝示意","5＝示意"] } };
+  const Bme = { ...A, doctrine: { ...A.doctrine, key: "y", label: "示意主義乙", talk: "談YY" }, main: { ...A.main, n: 3 } };
   const P = { id: "00000000-0000-4000-8000-000000000000", name: "測試客戶", birthday: "1980-10-06",
     tags: ["客戶"], main_n: 7, doctrine: "示意主義",
     notes: [{ ts: "2026-08-31T00:00:00Z", text: "示意筆記", verdict: "準" }] };
-  const S = { ...P, id: "11111111-0000-4000-8000-000000000000", name: "我自己", tags: ["本人"] };
+  const S = { ...P, id: "11111111-0000-4000-8000-000000000000", name: "我自己", tags: ["本人"], main_n: 3, doctrine: "示意主義乙", notes: [] };
+  const Q = { ...P, id: "22222222-0000-4000-8000-000000000000", name: "一位名字比較長的潛在客戶", tags: ["潛客"], main_n: 5, notes: [] };
   if (path.startsWith("/analyze")) return { analysis: A };
-  if (path.startsWith("/people/1111")) return { person: S, analysis: A };
-  if (path.startsWith("/people/")) return { person: P, analysis: A };
-  if (path.startsWith("/people")) return opt.method === "POST" ? { person: P } : { people: [P, S] };
+  if (path.startsWith("/people/1111")) return { person: S, analysis: Bme };
+  if (path.startsWith("/people/2222")) return { person: Q, analysis: A };
+  if (path.startsWith("/people/")) return opt.method ? {} : { person: P, analysis: A };
+  if (path.startsWith("/people")) return opt.method === "POST" ? { person: P } : { people: [P, S, Q] };
   return {};
 }
 
@@ -382,7 +739,7 @@ function devApi(path, opt) {
     if (!liff.isLoggedIn()) { liff.login(); return; }
     idToken = liff.getIDToken();
     viewHome();
-  } catch (e) { app.innerHTML = `<div class="err">LIFF 初始化失敗：${esc(e.message)}</div>`; }
+  } catch (e) { app.innerHTML = `<div class="err" role="alert">LINE 登入初始化失敗：${esc(e.message)}</div>`; }
 })();
 </script>
 </body>
