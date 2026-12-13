@@ -1,4 +1,4 @@
-const APP_VERSION = "3.1"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "3.2"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -190,8 +190,9 @@ function renderAnalysis(person, a) {
         <span class="seal lg" aria-label="主性格 ${m.n} 號">${m.n}</span>
         <div class="t">
           <h1 id="pname">${person ? esc(person.name) : "快速排盤"}</h1>
-          <div class="doc">${m.n} 號人・${esc(d.label)}｜${esc(d.talk)}</div>
+          <div class="doc">${m.n} 號人・${esc(d.label)}${d.note ? `<span class="dnote">（${esc(d.note)}）</span>` : ""}｜${esc(d.talk)}</div>
           <div class="meta">${esc(a.birthday || "")}・${esc(d.live)}・${esc(d.money)}</div>
+          ${a.flowYear ? `<div class="fy"><span>${a.flowYear.year} 流年<span class="muted">（${esc(a.flowYear.period)}）</span></span><span>個人流年 <b class="num">${a.flowYear.n}</b><span class="muted">｜大環境 ${esc(a.flowYear.env)}</span></span></div>` : ""}
         </div>
       </div>
       ${person ? `<div class="actions">
@@ -206,7 +207,7 @@ function renderAnalysis(person, a) {
     </section>
 
     <nav class="secnav" aria-label="本頁段落">
-      <a href="#s-chart">全息圖</a><a href="#s-deal">溝通成交</a><a href="#s-main">主性格</a>
+      <a href="#s-chart">全息圖</a><a href="#s-deal">溝通成交</a><a href="#s-main">主性格</a>${(a.codes || []).length ? `<a href="#s-codes">聯合碼</a>` : ""}
       ${(a.deep || []).length || (a.combos || []).length || (a.haveMissing || []).length ? `<a href="#s-more">組合與細節</a>` : ""}
       ${person ? `<a href="#s-notes">複盤筆記</a>` : ""}
     </nav>
@@ -250,6 +251,8 @@ function renderAnalysis(person, a) {
       ${(m.depth || []).length ? `<h3>課堂筆記</h3><ul style="padding-inline-start:1.2em">${m.depth.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>` : ""}
     </section>
 
+    ${codesSection(a)}
+
     ${(a.combos || []).length || (a.haveMissing || []).length || (a.deep || []).length ? `<section class="card" id="s-more" aria-labelledby="h-more">
       <h2 id="h-more">組合與細節</h2>
       ${(a.combos || []).length ? `<h3 style="margin-top:0">組合特質（內圈同時具備）</h3>
@@ -276,6 +279,27 @@ function renderAnalysis(person, a) {
       </div>
     </section>` : ""}`;
   top0();
+}
+
+// 聯合碼：三碼依序 起因→過程→結果；有名稱的 6 組展開，其餘收在「其他 6 組」
+function codesSection(a) {
+  const cs = a.codes || [];
+  if (!cs.length) return "";
+  const arrow = `<span class="arr" aria-hidden="true">→</span>`;
+  const triple = (cd) => `<div class="steps3">${cd.steps.map((st, i) => `${i ? arrow : ""}<div class="st"><span class="lab">${esc(st.step)}</span><span class="num">${st.n}</span><span class="g">${esc(st.gift)}</span></div>`).join("")}</div>`;
+  const named = cs.filter((c) => c.name), rest = cs.filter((c) => !c.name);
+  return `<section class="card" id="s-codes" aria-labelledby="h-codes">
+    <h2 id="h-codes">聯合碼 <small>${esc(a.codesMeta?.readingNote || "")}</small></h2>
+    ${named.map((cd) => `<div class="code${cd.current ? " cur" : ""}">
+      <div class="ch"><b>${esc(cd.name)}</b>${cd.alias ? `<span class="muted">（${esc(cd.alias)}）</span>` : ""}
+        ${cd.current ? `<span class="chip like">目前走這組</span>` : ""}<span class="key">${esc(cd.key)}</span></div>
+      ${cd.look ? `<p class="muted">${esc(cd.look)}</p>` : ""}
+      ${triple(cd)}</div>`).join("")}
+    ${a.codesMeta?.stageNote ? `<p class="muted" style="margin-top:10px">${esc(a.codesMeta.stageNote)}</p>` : ""}
+    ${rest.length ? `<details class="more"><summary>其他 ${rest.length} 組</summary>
+      ${rest.map((cd) => `<div class="line"><span class="muted">${esc(cd.zoneLabel)}　</span>${cd.steps.map((st) => `<span class="num">${st.n}</span>${esc(st.gift)}`).join(" → ")}</div>`).join("")}
+    </details>` : ""}
+  </section>`;
 }
 
 function weightGrid(a) {
@@ -467,8 +491,14 @@ function devApi(path, opt) {
       { title: "動機（起心動念）＝下排左二碼", nums: [{n:6,gift:"示意",talent:"示意能力"},{n:1,gift:"示意",talent:"示意能力"}] },
       { title: "外圈 21–40 歲｜工作·人際", note: "示意外圈說明", nums: [{n:4,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{tag:"總",n:3,gift:"示意",talent:"示意能力"}] },
     ],
-    outerOnlyNote: { nums: [3,4,5], meaning: "示意說明", gifts: ["3＝示意","4＝示意","5＝示意"] } };
-  const Bme = { ...A, doctrine: { ...A.doctrine, key: "y", label: "示意主義乙", talk: "談YY" }, main: { ...A.main, n: 3 } };
+    outerOnlyNote: { nums: [3,4,5], meaning: "示意說明", gifts: ["3＝示意","4＝示意","5＝示意"] },
+    flowYear: { year: 2027, period: "2026/10–2027/9", env: "292", n: 9 },
+    codesMeta: { readingNote: "示意讀法", stageNote: "示意運勢說明" },
+    codes: ["IJM","KLN","MNO","IMX","JMW","XWS","NOQ","MOP","QPR","KNV","LNU","VUT"].map((key, i) => ({ key,
+      zone: "z", zoneLabel: "示意分區", name: [0,1,2,5,8,11].includes(i) ? `示意碼${i}` : null, alias: i === 1 ? "示意別名" : null,
+      look: [0,1,2,5,8,11].includes(i) ? "示意說明" : null, current: key === "QPR",
+      steps: key.split("").map((pos, j) => ({ pos, step: ["一","二","三"][j], n: (i + j) % 9 + 1, gift: "示意" })) })) };
+  const Bme = { ...A, doctrine: { ...A.doctrine, key: "y", label: "示意主義乙", talk: "談YY", note: "示意附註" }, main: { ...A.main, n: 3 } };
   const P = { id: "00000000-0000-4000-8000-000000000000", name: "測試客戶", birthday: "1980-10-06",
     tags: ["客戶"], main_n: 7, doctrine: "示意主義",
     notes: [{ ts: "2026-08-31T00:00:00Z", text: "示意筆記", verdict: "準" }] };
