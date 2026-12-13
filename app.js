@@ -1,4 +1,4 @@
-const APP_VERSION = "3.2"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "3.3"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -23,6 +23,7 @@ document.body.insertAdjacentHTML("afterbegin", `
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 `);
 document.getElementById("boot")?.remove();
+document.querySelector("footer").insertAdjacentHTML("beforeend", `<div class="ver">v${APP_VERSION}</div>`);
 
 // ══ 設定（部署時填入）═════════════════════════════
 const CFG = {
@@ -248,20 +249,12 @@ function renderAnalysis(person, a) {
       <dl class="kv"><dt>天賦</dt><dd>${esc(m.talent)}</dd><dt>個性</dt><dd>${esc(m.persona)}</dd><dt>自我期望</dt><dd><b>${esc(m.expect)}</b></dd></dl>
       <h3>高能量</h3>${chips(m.high, "like")}
       <h3>低能量</h3>${chips(m.low, "hate")}
-      ${(m.depth || []).length ? `<h3>課堂筆記</h3><ul style="padding-inline-start:1.2em">${m.depth.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>` : ""}
+      ${(m.depth || []).length ? `<h3>重點摘要</h3><ul class="digest">${m.depth.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>` : ""}
     </section>
 
     ${codesSection(a)}
 
-    ${(a.combos || []).length || (a.haveMissing || []).length || (a.deep || []).length ? `<section class="card" id="s-more" aria-labelledby="h-more">
-      <h2 id="h-more">組合與細節</h2>
-      ${(a.combos || []).length ? `<h3 style="margin-top:0">組合特質（內圈同時具備）</h3>
-        ${a.combos.map((cb) => `<div class="line"><span class="num">${cb.nums.join("·")}</span>${cb.label ? `<span class="chip tag">${esc(cb.label)}</span> ` : ""}${esc(cb.text)}</div>`).join("")}` : ""}
-      ${(a.haveMissing || []).length ? `<h3>有無判讀</h3>
-        ${a.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
-      ${(a.deep || []).map((s) => `<h3>${esc(s.title)}</h3>${s.note ? `<p class="muted">${esc(s.note)}</p>` : ""}
-        ${s.nums.map((x) => `<div class="line">${x.tag ? `<span class="muted">${esc(x.tag)}　</span>` : ""}<span class="num">${x.n}</span>${esc(x.gift)}｜${esc(x.talent)}</div>`).join("")}`).join("")}
-    </section>` : ""}
+    ${moreSection(a)}
 
     ${person ? `<section class="card" id="s-notes" aria-labelledby="h-notes">
       <h2 id="h-notes">複盤筆記 <small>每次談完記一筆，越用越準</small></h2>
@@ -279,6 +272,39 @@ function renderAnalysis(person, a) {
       </div>
     </section>` : ""}`;
   top0();
+}
+
+// 組合與細節：組合特質／有無判讀／內在驅力（動機·能量·潛意識）／內圈 5% 位
+// 外圈三階段已在「聯合碼」的運勢碼呈現，這裡不重複
+function moreSection(a) {
+  const deep = (a.deep || []).filter((d) => !/^外圈/.test(d.title));
+  const drives = deep.filter((d) => /^(動機|能量|潛意識)/.test(d.title));
+  const inner5 = deep.find((d) => /5%/.test(d.title));
+  const others = deep.filter((d) => d !== inner5 && !drives.includes(d));
+  const combos = a.combos || [], hm = a.haveMissing || [];
+  if (!combos.length && !hm.length && !deep.length) return "";
+  const mini = (n) => `<span class="seal xs" aria-hidden="true">${n}</span>`;
+  const has = hm.filter((h) => h.has), miss = hm.filter((h) => !h.has);
+  const split = (t) => { const i = t.indexOf("＝"); return i < 0 ? [t, ""] : [t.slice(0, i), t.slice(i + 1)]; };
+  return `<section class="card" id="s-more" aria-labelledby="h-more">
+    <h2 id="h-more">組合與細節</h2>
+    ${combos.length ? `<h3 class="first">組合特質 <small>內圈同時具備</small></h3>
+      <ul class="combos">${combos.map((cb) => `<li>
+        <span class="nums" aria-label="${cb.nums.join("、")} 號">${cb.nums.map(mini).join("")}</span>
+        <span class="tx">${cb.label ? `<b>${esc(cb.label)}</b>` : ""}${esc(cb.text)}</span></li>`).join("")}</ul>` : ""}
+    ${hm.length ? `<h3>有無判讀 <small>內圈有沒有這個號碼</small></h3>
+      <div class="hm">
+        ${has.length ? `<div><span class="lab">${ICON.yes} 有</span>${has.map((h) => `<div class="hmi">${mini(h.n)}<span>${esc(h.text)}</span></div>`).join("")}</div>` : ""}
+        ${miss.length ? `<div class="miss"><span class="lab">${ICON.no} 沒有</span>${miss.map((h) => `<div class="hmi">${mini(h.n)}<span>${esc(h.text)}</span></div>`).join("")}</div>` : ""}
+      </div>` : ""}
+    ${drives.length ? `<h3>內在驅力</h3>
+      <div class="drives">${drives.map((d) => { const [name, how] = split(d.title); return `<div class="drive">
+        <b>${esc(name)}</b>${how ? `<span class="lab">${esc(how)}</span>` : ""}
+        <div class="dn">${d.nums.map((x) => `<div>${mini(x.n)}<span>${esc(x.gift)}</span></div>`).join("")}</div></div>`; }).join("")}</div>` : ""}
+    ${inner5 ? `<h3>內圈 5% 位 <small>${esc(inner5.note || "")}</small></h3>
+      <div class="inner5">${inner5.nums.map((x) => `<div>${x.tag ? `<span class="lab">${esc(x.tag)}</span>` : ""}<span class="num">${x.n}</span><span class="g">${esc(x.gift)}</span><span class="t">${esc(x.talent)}</span></div>`).join("")}</div>` : ""}
+    ${others.map((d) => `<h3>${esc(d.title)}</h3>${d.nums.map((x) => `<div class="line"><span class="num">${x.n}</span>${esc(x.gift)}｜${esc(x.talent)}</div>`).join("")}`).join("")}
+  </section>`;
 }
 
 // 聯合碼：三碼依序 起因→過程→結果；有名稱的 6 組展開，其餘收在「其他 6 組」
@@ -480,8 +506,8 @@ function devApi(path, opt) {
       high: ["示意高1","示意高2"], low: ["示意低1","示意低2"], comm: { like: ["示意喜歡A","示意喜歡B"], hate: ["示意討厭A"] },
       depth: ["示意課堂筆記一", "示意課堂筆記二"] },
     persuasion: "示意路線", buy: "示意消費軸", consume: "示意消費觀", visionaryTimeline: null,
-    combos: [{ nums: [1,6,8], label: null, text: "示意組合" }, { nums: [1,8], text: "示意組合二" }],
-    haveMissing: [{ n: 2, has: false, text: "示意沒2" }, { n: 6, has: true, text: "示意有6" }],
+    combos: [{ nums: [1,3,5,8], label: "示意組", text: "示意組合說明比較長一點，看換行的樣子" }, { nums: [1,6,8], label: null, text: "示意組合" }, { nums: [1,8], text: "示意組合二" }],
+    haveMissing: [{ n: 2, has: false, text: "示意沒2" }, { n: 3, has: false, text: "示意沒3" }, { n: 6, has: true, text: "示意有6，說明長一點" }],
     icebreaker: { n: 6, gift: "示意", talent: "示意能力", high: ["示意高1","示意高2"], note: "左星位 10%｜破冰切入" },
     innerCode: { n: 8, gift: "示意", talent: "示意能力", expect: "示意期望", note: "右星位 10%｜卡點" },
     motivation: [6,1], energy: [1,8], subconscious: [6,8,7],
@@ -489,6 +515,8 @@ function devApi(path, opt) {
     deep: [
       { title: "內圈 5% 位", note: "示意說明", nums: [{tag:"下排",n:1,gift:"示意",talent:"示意能力"},{tag:"中排",n:7,gift:"示意",talent:"示意能力"}] },
       { title: "動機（起心動念）＝下排左二碼", nums: [{n:6,gift:"示意",talent:"示意能力"},{n:1,gift:"示意",talent:"示意能力"}] },
+      { title: "能量＝下排右二碼", nums: [{n:1,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"}] },
+      { title: "潛意識＝兩星位＋主性格", nums: [{n:6,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{n:7,gift:"示意",talent:"示意能力"}] },
       { title: "外圈 21–40 歲｜工作·人際", note: "示意外圈說明", nums: [{n:4,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{tag:"總",n:3,gift:"示意",talent:"示意能力"}] },
     ],
     outerOnlyNote: { nums: [3,4,5], meaning: "示意說明", gifts: ["3＝示意","4＝示意","5＝示意"] },
@@ -514,7 +542,15 @@ function devApi(path, opt) {
 
 // ── 啟動 ────────────────────────────────────────
 (async () => {
-  if (CFG.DEV) { viewHome(); return; }
+  if (CFG.DEV) {   // 本機看版面用：#dev:more 直接開某段落
+    const h = location.hash.replace("#dev:", "");
+    if (["chart", "deal", "main", "codes", "more", "notes"].includes(h)) {
+      await viewPerson("00000000-0000-4000-8000-000000000000");
+      if (!location.search.includes("noscroll")) document.getElementById("s-" + h)?.scrollIntoView();
+      if (location.search.includes("openall")) document.querySelectorAll("details").forEach(x => x.open = true);
+    } else viewHome();
+    return;
+  }
   try {
     await liff.init({ liffId: CFG.LIFF_ID });
     if (!liff.isLoggedIn()) { liff.login(); return; }
