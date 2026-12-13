@@ -1,0 +1,493 @@
+// ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
+document.body.insertAdjacentHTML("afterbegin", `
+<header class="appbar">
+  <div class="appbar-in">
+    <button class="brand" type="button" onclick="viewHome()" aria-label="回到名單">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="var(--celadon-mist)" stroke="var(--celadon)" stroke-opacity=".45"/><path d="M8 15.5 16 8l8 7.5M10 15v8.5h12V15" fill="none" stroke="var(--celadon)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="18.5" r="2.2" fill="var(--celadon)"/></svg>
+      <span style="min-width:0;display:flex;flex-direction:column;line-height:1.25"><b>全息圖速查</b><span class="crumb" id="crumb">名單</span></span>
+    </button>
+    <span id="barAct"></span>
+  </div>
+</header>
+<main id="app"><div class="skel"></div><div class="skel"></div></main>
+<footer>
+  <nav aria-label="頁尾">
+    <button type="button" onclick="viewAbout()">關於與使用說明</button>
+    <button type="button" onclick="viewAbout('privacy')">資料與隱私</button>
+    <a href="https://line.me/R/ti/p/%40281jgtlb" target="_blank" rel="noopener">聯絡我們</a>
+  </nav>
+  <div class="by">設計與開發 <b>采能 Cainergy</b></div>
+  <div style="margin-top:4px">© 2026 采能 Cainergy</div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+`);
+document.getElementById("boot")?.remove();
+
+// ══ 設定（部署時填入）═════════════════════════════
+const CFG = {
+  LIFF_ID: "2011346323-gv1KiHt5",                             // LINE Developers → LIFF app ID
+  API: "https://wgxfhmhuxuwltvlvukie.supabase.co/functions/v1/api", // Supabase Edge Function URL
+  DEV: location.protocol === "file:" || location.hostname === "localhost" || location.hostname === "127.0.0.1", // 本機開發：假資料
+};
+// ═══════════════════════════════════════════════
+
+const $ = (s) => document.querySelector(s);
+const app = $("#app");
+let idToken = null;
+const CATS = ["本人", "潛客", "客戶", "夥伴", "朋友", "家人"];
+let curCat = "";   // 首頁分類篩選
+let allPeople = [];
+
+async function api(path, opt = {}) {
+  if (CFG.DEV) return devApi(path, opt);
+  const res = await fetch(CFG.API + path, {
+    ...opt,
+    headers: { Authorization: "Bearer " + idToken, "Content-Type": "application/json", ...(opt.headers || {}) },
+  });
+  if (res.status === 401) { liff.login(); throw new Error("登入逾時，正在重新登入…"); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+
+// ── 共用 ────────────────────────────────────────
+function esc(s){return String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function setBar(crumb, actHtml=""){ $("#crumb").textContent=crumb; $("#barAct").innerHTML=actHtml; }
+function top0(){ window.scrollTo({top:0}); }
+const ICON = {
+  search:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  plus:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+  back:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+  chev:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`,
+  yes:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`,
+  no:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+};
+const backBtn = (fn, label="返回") => `<button class="iconbtn" type="button" onclick="${fn}" aria-label="${label}">${ICON.back}</button>`;
+const chips = (arr, cls) => `<div class="chips">${(arr||[]).map((x) => `<span class="chip ${cls}">${cls==="like"?ICON.yes:cls==="hate"?ICON.no:""}${esc(x)}</span>`).join("")}</div>`;
+
+// ── 名單首頁 ─────────────────────────────────────
+async function viewHome(q = "") {
+  setBar("名單", `<button class="btn sm" type="button" onclick="viewAdd()">${ICON.plus}建檔</button>`);
+  app.innerHTML = `
+    <search>
+      <div class="search">${ICON.search}<label for="q" class="sr" hidden>搜尋名字</label>
+        <input id="q" type="search" placeholder="搜尋名字" value="${esc(q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+      <div class="filter" role="group" aria-label="分類篩選">${["", ...CATS].map((c) =>
+        `<button type="button" aria-pressed="${c === curCat}" onclick="setCat('${c}')">${c || "全部"}</button>`).join("")}</div>
+    </search>
+    <div class="card mist" style="margin-top:14px">
+      <h2>快速排盤 <small>不會存進名單</small></h2>
+      <form class="row-form" onsubmit="event.preventDefault();quickAnalyze()" style="display:flex;gap:8px">
+        <label for="qbd" hidden>生日</label>
+        <input id="qbd" name="birthday" type="date" required style="flex:1;background:var(--sheet)">
+        <button class="btn" type="submit">排盤</button>
+      </form>
+    </div>
+    <div class="listhead"><h2>我的名單</h2><span class="muted" id="count"></span></div>
+    <div id="list"><div class="skel"></div><div class="skel"></div></div>`;
+  $("#q").oninput = deb(() => loadList($("#q").value), 250);
+  top0();
+  loadList(q);
+}
+function setCat(c) {
+  curCat = c;
+  document.querySelectorAll(".filter button").forEach((b) => b.setAttribute("aria-pressed", String((b.textContent === "全部" ? "" : b.textContent) === c)));
+  renderList();
+}
+function renderList() {
+  const people = curCat ? allPeople.filter((p) => (p.tags || []).includes(curCat)) : allPeople;
+  $("#count").textContent = people.length ? `${people.length} 位` : "";
+  $("#list").innerHTML = people.length
+    ? `<ul class="people">${people.map((p) => `<li><button class="person" type="button" onclick="viewPerson('${p.id}')">
+        <span class="seal${p.main_n ? "" : " empty"}" aria-hidden="true">${p.main_n || "–"}</span>
+        <span class="who"><b>${esc(p.name)}</b>
+          <div>${p.doctrine ? `${esc(p.doctrine)}・` : ""}${esc(p.birthday)}</div></span>
+        ${(p.tags || []).filter((t) => CATS.includes(t)).slice(0, 1).map((t) => `<span class="chip tag">${esc(t)}</span>`).join("")}
+        <span class="go">${ICON.chev}</span></button></li>`).join("")}</ul>`
+    : `<div class="empty"><span class="seal empty" aria-hidden="true">–</span>
+        ${curCat ? `「${esc(curCat)}」分類還沒有人。` : `名單還是空的。<br>按右上角「建檔」加入第一位，<br>或先看看<a href="#" onclick="event.preventDefault();viewAbout()">使用說明</a>。`}</div>`;
+}
+async function loadList(q) {
+  try {
+    const { people } = await api("/people" + (q ? "?q=" + encodeURIComponent(q) : ""));
+    allPeople = people;
+    renderList();
+  } catch (e) { $("#list").innerHTML = `<div class="err" role="alert">${esc(e.message)}</div>`; }
+}
+
+// ── 建檔／編輯 ───────────────────────────────────
+function personForm(id, p, submitLabel) {
+  return `<form class="card" onsubmit="event.preventDefault();${id}" novalidate>
+      <div class="field"><label for="f_name">姓名</label>
+        <input id="f_name" name="name" required autocomplete="off" enterkeyhint="next" value="${esc(p?.name || "")}"></div>
+      <div class="field"><label for="f_bd">生日（西元國曆）</label>
+        <input id="f_bd" name="birthday" type="date" required value="${esc(p?.birthday || "")}"></div>
+      ${p ? "" : `<div class="field"><label for="f_cat">分類</label>
+        <select id="f_cat" name="cat"><option value="">未分類</option>${CATS.map((c) => `<option>${c}</option>`).join("")}</select></div>`}
+      <button class="btn" type="submit" style="width:100%">${submitLabel}</button>
+      <div id="msg" role="alert"></div></form>`;
+}
+function checkForm() {
+  const name = $("#f_name").value.trim(), bd = $("#f_bd").value;
+  if (!name) { $("#msg").innerHTML = `<div class="err">請填姓名。</div>`; $("#f_name").focus(); return null; }
+  if (!bd) { $("#msg").innerHTML = `<div class="err">請選生日。</div>`; $("#f_bd").focus(); return null; }
+  return { name, birthday: bd };
+}
+function viewAdd() {
+  setBar("建檔", backBtn("viewHome()"));
+  app.innerHTML = `<h1 style="font-size:1.3rem;margin:4px 2px 14px">新增一位</h1>${personForm("doAdd()", null, "儲存並排盤")}`;
+  top0();
+}
+async function doAdd() {
+  const v = checkForm(); if (!v) return;
+  const btn = app.querySelector("button[type=submit]"); btn.disabled = true;
+  try {
+    const c = $("#f_cat").value;
+    const { person } = await api("/people", { method: "POST", body: JSON.stringify({ ...v, tags: c ? [c] : [] }) });
+    viewPerson(person.id);
+  } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+function viewEdit() {
+  const p = window.curPerson; if (!p) return;
+  setBar("編輯", backBtn(`viewPerson('${p.id}')`));
+  app.innerHTML = `<h1 style="font-size:1.3rem;margin:4px 2px 14px">編輯 ${esc(p.name)}</h1>${personForm(`doSaveEdit('${p.id}')`, p, "儲存並重新排盤")}`;
+  top0();
+}
+async function doSaveEdit(id) {
+  const v = checkForm(); if (!v) return;
+  const btn = app.querySelector("button[type=submit]"); btn.disabled = true;
+  try {
+    await api("/people/" + id, { method: "PATCH", body: JSON.stringify(v) });
+    toast("已更新");
+    viewPerson(id);
+  } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+
+// ── 排盤結果 ─────────────────────────────────────
+async function quickAnalyze() {
+  const bd = $("#qbd").value;
+  if (!bd) { toast("請先選生日"); $("#qbd").focus(); return; }
+  try { const { analysis } = await api("/analyze?birthday=" + bd); renderAnalysis(null, analysis); }
+  catch (e) { toast(e.message); }
+}
+async function viewPerson(id) {
+  app.innerHTML = `<div class="skel" style="height:140px"></div><div class="skel" style="height:320px"></div>`;
+  try { const { person, analysis } = await api("/people/" + id); renderAnalysis(person, analysis); }
+  catch (e) { app.innerHTML = `<div class="err" role="alert">${esc(e.message)}</div><button class="btn quiet" type="button" onclick="viewHome()">回到名單</button>`; }
+}
+
+function renderAnalysis(person, a) {
+  window.curPerson = person;
+  const c = a.chart, m = a.main, d = a.doctrine;
+  const catOf = person ? (person.tags || []).find((t) => CATS.includes(t)) || "" : "";
+  const isSelf = person && (person.tags || []).includes("本人");
+  setBar(person ? person.name : "快速排盤", backBtn("viewHome()", "回到名單"));
+  app.innerHTML = `
+    <section class="card" aria-labelledby="pname">
+      <div class="hero">
+        <span class="seal lg" aria-label="主性格 ${m.n} 號">${m.n}</span>
+        <div class="t">
+          <h1 id="pname">${person ? esc(person.name) : "快速排盤"}</h1>
+          <div class="doc">${m.n} 號人・${esc(d.label)}｜${esc(d.talk)}</div>
+          <div class="meta">${esc(a.birthday || "")}・${esc(d.live)}・${esc(d.money)}</div>
+        </div>
+      </div>
+      ${person ? `<div class="actions">
+        <label for="pcat" hidden>分類</label>
+        <select id="pcat" class="pill" onchange="setPersonCat('${person.id}', this.value)">
+          <option value="">未分類</option>${CATS.map((cat) => `<option${cat === catOf ? " selected" : ""}>${cat}</option>`).join("")}
+        </select>
+        <span style="flex:1"></span>
+        <button class="btn sm quiet" type="button" onclick="viewEdit()">編輯</button>
+        ${isSelf ? "" : `<button class="btn sm" type="button" onclick="goCompare()">本人對照</button>`}
+      </div>` : `<p class="muted" style="margin-top:12px">這是快速排盤，不會存進名單。要留下來，請用「建檔」。</p>`}
+    </section>
+
+    <nav class="secnav" aria-label="本頁段落">
+      <a href="#s-chart">全息圖</a><a href="#s-deal">溝通成交</a><a href="#s-main">主性格</a>
+      ${(a.deep || []).length || (a.combos || []).length || (a.haveMissing || []).length ? `<a href="#s-more">組合與細節</a>` : ""}
+      ${person ? `<a href="#s-notes">複盤筆記</a>` : ""}
+    </nav>
+
+    <section class="card" id="s-chart" aria-labelledby="h-chart">
+      <h2 id="h-chart">全息圖 <small>內圈權重：主性格 60%・左右星位各 10%・其餘各 5%</small></h2>
+      ${chartSvg(c)}
+      ${weightGrid(a)}
+      <dl class="kv legend">
+        <dt>多</dt><dd>${a.presence.many.join("、") || "—"}${a.presenceMeaning?.many ? `<span class="muted">｜${esc(a.presenceMeaning.many)}</span>` : ""}</dd>
+        <dt>剛好</dt><dd>${a.presence.just.join("、") || "—"}${a.presenceMeaning?.just ? `<span class="muted">｜${esc(a.presenceMeaning.just)}</span>` : ""}</dd>
+        <dt>內沒外有</dt><dd>${a.presence.outer_only.join("、") || "—"}</dd>
+        <dt>內外皆無</dt><dd>${a.presence.none.join("、") || "—"}${a.presenceMeaning?.none ? `<span class="muted">｜${esc(a.presenceMeaning.none)}</span>` : ""}</dd>
+      </dl>
+    </section>
+
+    <section class="card" id="s-deal" aria-labelledby="h-deal">
+      <h2 id="h-deal">溝通成交</h2>
+      <div class="callout"><span class="lab">溝通風格</span>${esc(d.style)}</div>
+      ${a.persuasion ? `<div class="callout"><span class="lab">說服路線</span><b>${esc(a.persuasion)}</b></div>` : ""}
+      ${a.buy || a.consume ? `<div class="callout"><span class="lab">消費觀</span>${esc(a.buy || "")}${a.consume ? `<br>${m.n} 號：${esc(a.consume)}` : ""}</div>` : ""}
+      ${a.visionaryTimeline ? `<p class="muted">${esc(a.visionaryTimeline)}</p>` : ""}
+      <h3>他喜歡</h3>${chips(m.comm.like, "like")}
+      <h3>他討厭（踩了就掉單）</h3>${chips(m.comm.hate, "hate")}
+      <div class="pair">
+        <div><span class="lab">${esc(a.icebreaker.note || "破冰切入（左星位 10%）")}</span>
+          <div><span class="num">${a.icebreaker.n}</span>${esc(a.icebreaker.gift)}｜${esc(a.icebreaker.talent)}</div>
+          ${a.icebreaker.high ? `<div style="margin-top:6px">${chips(a.icebreaker.high, "like")}</div>` : ""}</div>
+        <div><span class="lab">${esc(a.innerCode.note || "右星位 10%")}</span>
+          <div><span class="num">${a.innerCode.n}</span>${esc(a.innerCode.gift)}｜${esc(a.innerCode.talent || "")}</div>
+          ${a.innerCode.expect ? `<div class="muted" style="margin-top:4px">期望「${esc(a.innerCode.expect)}」</div>` : ""}</div>
+      </div>
+      ${a.outerOnlyNote ? `<h3>內沒外有（${esc(a.outerOnlyNote.meaning)}）</h3>${chips(a.outerOnlyNote.gifts, "")}` : ""}
+    </section>
+
+    <section class="card" id="s-main" aria-labelledby="h-main">
+      <h2 id="h-main">主性格 ${m.n}・${esc(m.gift)} <small>五行屬${esc(m.five)}</small></h2>
+      <dl class="kv"><dt>天賦</dt><dd>${esc(m.talent)}</dd><dt>個性</dt><dd>${esc(m.persona)}</dd><dt>自我期望</dt><dd><b>${esc(m.expect)}</b></dd></dl>
+      <h3>高能量</h3>${chips(m.high, "like")}
+      <h3>低能量</h3>${chips(m.low, "hate")}
+      ${(m.depth || []).length ? `<h3>課堂筆記</h3><ul style="padding-inline-start:1.2em">${m.depth.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>` : ""}
+    </section>
+
+    ${(a.combos || []).length || (a.haveMissing || []).length || (a.deep || []).length ? `<section class="card" id="s-more" aria-labelledby="h-more">
+      <h2 id="h-more">組合與細節</h2>
+      ${(a.combos || []).length ? `<h3 style="margin-top:0">組合特質（內圈同時具備）</h3>
+        ${a.combos.map((cb) => `<div class="line"><span class="num">${cb.nums.join("·")}</span>${cb.label ? `<span class="chip tag">${esc(cb.label)}</span> ` : ""}${esc(cb.text)}</div>`).join("")}` : ""}
+      ${(a.haveMissing || []).length ? `<h3>有無判讀</h3>
+        ${a.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
+      ${(a.deep || []).map((s) => `<h3>${esc(s.title)}</h3>${s.note ? `<p class="muted">${esc(s.note)}</p>` : ""}
+        ${s.nums.map((x) => `<div class="line">${x.tag ? `<span class="muted">${esc(x.tag)}　</span>` : ""}<span class="num">${x.n}</span>${esc(x.gift)}｜${esc(x.talent)}</div>`).join("")}`).join("")}
+    </section>` : ""}
+
+    ${person ? `<section class="card" id="s-notes" aria-labelledby="h-notes">
+      <h2 id="h-notes">複盤筆記 <small>每次談完記一筆，越用越準</small></h2>
+      <div>${(person.notes || []).map((n) => `<div class="note">${n.verdict ? `<span class="verdict ${n.verdict === "準" ? "ok" : n.verdict === "不準" ? "no" : ""}">${esc(n.verdict)}</span>` : ""}${esc(n.text)}<div class="d">${esc(n.ts.slice(0, 10))}</div></div>`).join("") || `<p class="muted">還沒有筆記。</p>`}</div>
+      <div class="divider"></div>
+      <div class="field"><label for="newnote">這次聊完的觀察</label>
+        <textarea id="newnote" rows="3" placeholder="哪裡準、哪裡不準、下一步…"></textarea></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="lab" id="vlab">這次判讀</span>
+        <div class="seg" role="group" aria-labelledby="vlab">${["準", "部分", "不準"].map((v) => `<button type="button" aria-pressed="false" data-v="${v}" onclick="selVerd(this)">${v}</button>`).join("")}</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;justify-content:space-between">
+        <button class="btn" type="button" onclick="addNote('${person.id}', this)">儲存筆記</button>
+        <button class="btn sm danger" type="button" onclick="delPerson('${person.id}', this)">刪除此人</button>
+      </div>
+    </section>` : ""}`;
+  top0();
+}
+
+function weightGrid(a) {
+  const w = a.presence?.weight || {}; // 內圈 7 位權重加總（主60/星10·10/其餘各5）
+  const nums = Array.from({ length: 9 }, (_, i) => i + 1);
+  return `<div class="grid9" role="list" aria-label="1 到 9 號的內圈權重">${nums.map((n) => `<div class="cell${w[n] ? "" : " zero"}" role="listitem" aria-label="${n} 號 ${w[n] || 0}%${w[n] ? "" : "，內圈缺少"}">
+      <span class="n">${n}</span><span class="p">${w[n] || 0}%</span><div class="bar"><i style="width:${Math.min(100, w[n] || 0)}%"></i></div></div>`).join("")}</div>`;
+}
+
+function chartSvg(c) {
+  const t = (x, y, v, size = 20, color = "var(--ink)", w = 500) =>
+    `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" font-weight="${w}" fill="${color}">${v}</text>`;
+  const dim = "var(--ink-3)", acc = "var(--celadon)", rule = "var(--rule-strong)";
+  return `<svg class="chart" viewBox="0 0 360 310" role="img" aria-label="全息圖：主性格 ${c.O}，左星位 ${c.I}，右星位 ${c.L}">
+    <path d="M88 116 L180 42 L272 116" fill="none" stroke="${rule}" stroke-width="1.2" stroke-linejoin="round"/>
+    ${t(180, 30, c.R, 20, acc, 700)}
+    ${t(152, 88, c.Q, 18)} ${t(208, 88, c.P, 18)}
+    ${t(20, 127, c.S, 18, acc, 700)} ${t(38, 127, "=", 13, dim)} ${t(56, 127, c.X, 16, dim)} ${t(76, 127, c.W, 16, dim)}
+    ${t(284, 127, c.V, 16, dim)} ${t(304, 127, c.U, 16, dim)} ${t(322, 127, "=", 13, dim)} ${t(340, 127, c.T, 18, acc, 700)}
+    <rect x="152" y="98" width="56" height="56" rx="14" fill="var(--celadon-mist)" stroke="${acc}" stroke-opacity=".45"/>
+    ${t(180, 138, c.O, 32, acc, 700)}
+    <text x="180" y="172" font-size="11" text-anchor="middle" fill="${dim}" style="font-family:var(--sans)">主性格</text>
+    <line x1="96" y1="186" x2="264" y2="186" stroke="${rule}" stroke-width="1"/>
+    ${t(140, 214, c.M, 22)} ${t(220, 214, c.N, 22)}
+    <line x1="60" y1="230" x2="300" y2="230" stroke="${rule}" stroke-width="1"/>
+    ${t(96, 262, c.I, 22, acc, 700)} ${t(152, 262, c.J, 22)} ${t(208, 262, c.K, 22)} ${t(264, 262, c.L, 22, acc, 700)}
+    <text x="96" y="280" font-size="10.5" text-anchor="middle" fill="${acc}" style="font-family:var(--sans)">破冰</text>
+    <text x="264" y="280" font-size="10.5" text-anchor="middle" fill="${acc}" style="font-family:var(--sans)">卡點</text>
+    ${t(180, 304, c.digits.join(" "), 13, dim, 500)}
+  </svg>`;
+}
+
+async function setPersonCat(id, cat) {
+  const keep = (window.curPerson?.tags || []).filter((t) => !CATS.includes(t)); // 保留非分類的舊標籤
+  const tags = cat ? [cat, ...keep] : keep;
+  try {
+    await api("/people/" + id, { method: "PATCH", body: JSON.stringify({ tags }) });
+    if (window.curPerson) window.curPerson.tags = tags;
+    toast(cat ? `已改為「${cat}」` : "已改為未分類");
+  } catch (e) { toast(e.message); }
+}
+function selVerd(el) {
+  const on = el.getAttribute("aria-pressed") === "true";
+  el.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  if (!on) el.setAttribute("aria-pressed", "true");
+}
+async function addNote(id, btn) {
+  const text = $("#newnote").value.trim();
+  if (!text) { toast("先寫下這次的觀察"); $("#newnote").focus(); return; }
+  const verdict = document.querySelector('.seg [aria-pressed="true"]')?.dataset.v || null;
+  btn.disabled = true;
+  try {
+    await api("/people/" + id, { method: "PATCH", body: JSON.stringify({ add_note: text, verdict }) });
+    toast("筆記已儲存");
+    await viewPerson(id);
+    document.getElementById("s-notes")?.scrollIntoView();
+  } catch (e) { toast(e.message); btn.disabled = false; }
+}
+async function goCompare() {
+  const other = window.curPerson;
+  if (!other) return;
+  try {
+    const { people } = await api("/people");
+    const selfP = people.find((p) => (p.tags || []).includes("本人"));
+    if (!selfP) return toast("請先替自己建檔，分類選「本人」，就能使用本人對照。");
+    const [meR, otR] = await Promise.all([api("/people/" + selfP.id), api("/people/" + other.id)]);
+    renderCompare(meR, otR);
+  } catch (e) { toast(e.message); }
+}
+function renderCompare(meR, otR) {
+  const me = meR.analysis, ot = otR.analysis;
+  setBar("本人對照", backBtn(`viewPerson('${otR.person.id}')`));
+  app.innerHTML = `
+    <section class="card">
+      <div style="display:flex;align-items:center;justify-content:center;gap:14px;text-align:center">
+        <div><span class="seal lg" style="margin:0 auto">${me.main.n}</span><div class="muted" style="margin-top:6px">我｜${esc(me.doctrine.label)}</div></div>
+        <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8h24m-6-6 6 6-6 6" fill="none" stroke="var(--ink-4)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><span class="seal lg" style="margin:0 auto">${ot.main.n}</span><div class="muted" style="margin-top:6px">${esc(otR.person.name)}｜${esc(ot.doctrine.label)}</div></div>
+      </div>
+      <h1 style="font-size:1.3rem;text-align:center;margin-top:14px">怎麼跟 ${esc(otR.person.name)} 談</h1>
+    </section>
+
+    <section class="card">
+      <h2>談的順序</h2>
+      <div class="callout"><span class="lab">1・破冰（左星位）</span>從 <span class="num">${ot.icebreaker.n}</span><b>${esc(ot.icebreaker.gift)}</b> 切入</div>
+      <div class="callout"><span class="lab">2・主軸</span><b>${esc(ot.doctrine.talk)}</b>｜${esc(ot.doctrine.money)}${ot.buy ? `<div class="muted">${esc(ot.buy)}</div>` : ""}</div>
+      ${ot.persuasion ? `<div class="callout"><span class="lab">3・說服路線</span><b>${esc(ot.persuasion)}</b></div>` : ""}
+      ${ot.visionaryTimeline ? `<p class="muted">${esc(ot.visionaryTimeline)}</p>` : ""}
+      <div class="callout" style="border-color:var(--hate)"><span class="lab">卡點（右星位）</span><span class="num">${ot.innerCode.n}</span><b>${esc(ot.innerCode.gift)}</b>——談不動時，卡的多半在這</div>
+      <h3>做這些（他喜歡）</h3>${chips(ot.main.comm.like, "like")}
+      <h3>千萬別踩（他討厭）</h3>${chips(ot.main.comm.hate, "hate")}
+      ${(ot.haveMissing || []).length ? `<h3>應對要點</h3>${ot.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
+    </section>
+
+    <section class="card">
+      <h2>我要留意什麼</h2>
+      <h3 style="margin-top:0">我的低能量（在他面前收斂）</h3>${chips(me.main.low, "hate")}
+      <p class="muted" style="margin-top:8px">對照上面「他討厭」逐項檢查——你的低能量撞上他的雷，單就掉了。</p>
+      <h3>我的高能量（放大這些優勢）</h3>${chips(me.main.high, "like")}
+      ${me.doctrine.key !== ot.doctrine.key ? `<div class="callout" style="margin-top:14px">你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），對方是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）——別用你自己習慣被打動的方式去談他。</div>` : ""}
+    </section>`;
+  top0();
+}
+async function delPerson(id, el) {
+  if (el && !el.classList.contains("armed")) {  // 按兩次確認（LINE 內建瀏覽器可能擋 confirm 彈窗）
+    el.classList.add("armed"); el.textContent = "再按一次確認刪除";
+    setTimeout(() => { el.classList.remove("armed"); el.textContent = "刪除此人"; }, 3000);
+    return;
+  }
+  try { await api("/people/" + id, { method: "DELETE" }); toast("已刪除"); viewHome(); }
+  catch (e) { toast(e.message); }
+}
+
+// ── 關於與使用說明 ───────────────────────────────
+function viewAbout(anchor) {
+  setBar("關於與使用說明", backBtn("viewHome()", "回到名單"));
+  app.innerHTML = `
+    <article class="about">
+      <section class="card">
+        <span class="lab">關於這個工具</span>
+        <h1>見客戶前，<br>三十秒複習他的溝通方式</h1>
+        <p class="lead">輸入生日排出全息圖，再把結果整理成「怎麼開場、談什麼、哪裡別踩」的重點。適合業務、顧問與需要經營人脈的人。</p>
+      </section>
+
+      <section class="card">
+        <h2>怎麼用</h2>
+        <ol class="steps">
+          <li><div><b>建檔</b><div class="muted">填姓名、生日，選個分類（潛客、客戶、夥伴…）。只想看一下，用首頁的「快速排盤」，不會存檔。</div></div></li>
+          <li><div><b>見面前看重點</b><div class="muted">「溝通成交」區塊整理了溝通風格、說服路線、他喜歡與討厭的事、破冰點與卡點。</div></div></li>
+          <li><div><b>先替自己建檔，分類選「本人」</b><div class="muted">之後在任何人的頁面按「本人對照」，就會列出談的順序，以及你自己要收斂的地方。</div></div></li>
+          <li><div><b>談完記一筆複盤</b><div class="muted">記下哪裡準、哪裡不準，下次見面前一起看。</div></div></li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>怎麼讀全息圖</h2>
+        <p class="muted">內圈七個位置的影響力不同：</p>
+        <div class="weights"><div><b>60%</b><span class="muted">主性格</span></div><div><b>各 10%</b><span class="muted">左右星位</span></div><div><b>各 5%</b><span class="muted">其餘四位</span></div></div>
+        <dl class="kv" style="margin-top:14px">
+          <dt>左星位</dt><dd>破冰切入點</dd>
+          <dt>右星位</dt><dd>卡點：談不動時多半卡在這</dd>
+          <dt>多</dt><dd>出現量 10% 以上，特質明顯</dd>
+          <dt>剛好</dt><dd>出現量 5%，適中</dd>
+          <dt>內沒外有</dt><dd>先天沒有、後天練出來，多半表現在工作與對外</dd>
+          <dt>內外皆無</dt><dd>真正缺少的特質</dd>
+        </dl>
+      </section>
+
+      <section class="card" id="privacy">
+        <h2>資料與隱私</h2>
+        <ul style="padding-inline-start:1.2em" class="stack">
+          <li>用 LINE 帳號登入，不另外設密碼。</li>
+          <li>你建的名單和筆記，只有你自己的 LINE 帳號看得到。</li>
+          <li>排盤只需要生日，不需要對方的電話或其他資料。</li>
+          <li>刪除一個人，他的生日和筆記會一起刪掉。</li>
+        </ul>
+      </section>
+
+      <section class="card mist">
+        <h2>使用提醒</h2>
+        <p>排盤結果是溝通時的參考，不是對一個人的定論。實際相處的觀察，請記在複盤筆記裡，以你看到的為準。</p>
+        <p class="muted" style="margin-top:10px">內容整理自上課筆記，供個人學習與溝通參考，不代表原課程或任何機構的官方說法。</p>
+      </section>
+    </article>`;
+  if (anchor) document.getElementById(anchor)?.scrollIntoView(); else top0();
+}
+
+function deb(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
+
+// ── DEV 假資料（僅本機看版面用，非真規則文案）──
+function devApi(path, opt) {
+  const A = { birthday: "1980-10-06",
+    chart: { digits: [0,6,1,0,1,9,8,0], I:6,J:1,K:1,L:8,M:7,N:9,O:7,P:5,Q:7,R:3,S:3,T:9,U:8,V:1,W:8,X:4 },
+    presence: { many: [1,6,7,8], just: [9], outer_only: [3,4,5], none: [2],
+      weight: {1:10, 2:0, 3:0, 4:0, 5:0, 6:10, 7:65, 8:10, 9:5} },
+    doctrine: { key: "x", label: "示意主義", talk: "談XX", live: "活在示意中", money: "示意金錢觀", style: "示意溝通風格文案" },
+    main: { n: 7, gift: "示意 特質", five: "示", talent: "示意能力", persona: "示意個性", expect: "示意期望",
+      high: ["示意高1","示意高2"], low: ["示意低1","示意低2"], comm: { like: ["示意喜歡A","示意喜歡B"], hate: ["示意討厭A"] },
+      depth: ["示意課堂筆記一", "示意課堂筆記二"] },
+    persuasion: "示意路線", buy: "示意消費軸", consume: "示意消費觀", visionaryTimeline: null,
+    combos: [{ nums: [1,6,8], label: null, text: "示意組合" }, { nums: [1,8], text: "示意組合二" }],
+    haveMissing: [{ n: 2, has: false, text: "示意沒2" }, { n: 6, has: true, text: "示意有6" }],
+    icebreaker: { n: 6, gift: "示意", talent: "示意能力", high: ["示意高1","示意高2"], note: "左星位 10%｜破冰切入" },
+    innerCode: { n: 8, gift: "示意", talent: "示意能力", expect: "示意期望", note: "右星位 10%｜卡點" },
+    motivation: [6,1], energy: [1,8], subconscious: [6,8,7],
+    presenceMeaning: { many: "示意明顯", just: "示意適中", outer_only: "示意外有", none: "示意缺" },
+    deep: [
+      { title: "內圈 5% 位", note: "示意說明", nums: [{tag:"下排",n:1,gift:"示意",talent:"示意能力"},{tag:"中排",n:7,gift:"示意",talent:"示意能力"}] },
+      { title: "動機（起心動念）＝下排左二碼", nums: [{n:6,gift:"示意",talent:"示意能力"},{n:1,gift:"示意",talent:"示意能力"}] },
+      { title: "外圈 21–40 歲｜工作·人際", note: "示意外圈說明", nums: [{n:4,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{tag:"總",n:3,gift:"示意",talent:"示意能力"}] },
+    ],
+    outerOnlyNote: { nums: [3,4,5], meaning: "示意說明", gifts: ["3＝示意","4＝示意","5＝示意"] } };
+  const Bme = { ...A, doctrine: { ...A.doctrine, key: "y", label: "示意主義乙", talk: "談YY" }, main: { ...A.main, n: 3 } };
+  const P = { id: "00000000-0000-4000-8000-000000000000", name: "測試客戶", birthday: "1980-10-06",
+    tags: ["客戶"], main_n: 7, doctrine: "示意主義",
+    notes: [{ ts: "2026-08-31T00:00:00Z", text: "示意筆記", verdict: "準" }] };
+  const S = { ...P, id: "11111111-0000-4000-8000-000000000000", name: "我自己", tags: ["本人"], main_n: 3, doctrine: "示意主義乙", notes: [] };
+  const Q = { ...P, id: "22222222-0000-4000-8000-000000000000", name: "一位名字比較長的潛在客戶", tags: ["潛客"], main_n: 5, notes: [] };
+  if (path.startsWith("/analyze")) return { analysis: A };
+  if (path.startsWith("/people/1111")) return { person: S, analysis: Bme };
+  if (path.startsWith("/people/2222")) return { person: Q, analysis: A };
+  if (path.startsWith("/people/")) return opt.method ? {} : { person: P, analysis: A };
+  if (path.startsWith("/people")) return opt.method === "POST" ? { person: P } : { people: [P, S, Q] };
+  return {};
+}
+
+// ── 啟動 ────────────────────────────────────────
+(async () => {
+  if (CFG.DEV) { viewHome(); return; }
+  try {
+    await liff.init({ liffId: CFG.LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login(); return; }
+    idToken = liff.getIDToken();
+    viewHome();
+  } catch (e) { app.innerHTML = `<div class="err" role="alert">LINE 登入初始化失敗：${esc(e.message)}</div>`; }
+})();
