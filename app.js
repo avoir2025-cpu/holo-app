@@ -1,3 +1,4 @@
+const APP_VERSION = "3.1"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
