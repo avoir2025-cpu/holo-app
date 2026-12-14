@@ -1,4 +1,4 @@
-const APP_VERSION = "3.5"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "3.6"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -193,10 +193,15 @@ function renderAnalysis(person, a) {
           <h1 id="pname">${person ? esc(person.name) : "快速排盤"}</h1>
           <div class="doc">${m.n} 號人・${esc(d.label)}${d.note ? `<span class="dnote">（${esc(d.note)}）</span>` : ""}｜${esc(d.talk)}</div>
           <div class="meta">${esc(a.birthday || "")}・${esc(d.live)}・${esc(d.money)}</div>
-          ${a.flowYear ? `<div class="fy"><span>${a.flowYear.year} 流年<span class="muted">（${esc(a.flowYear.period)}）</span></span><span>個人流年 <b class="num">${a.flowYear.n}</b><span class="muted">｜大環境 ${esc(a.flowYear.env)}</span></span></div>` : ""}
+          ${a.flowYear ? `<div class="fy"><span>${a.flowYear.year} 流年<span class="muted">（${esc(a.flowYear.period)}）</span></span><span>個人流年 <b class="num">${a.flowYear.n}</b><span class="muted">｜明年 ${a.flowYear.nextN ?? "—"}｜大環境 ${esc(a.flowYear.env)}</span></span></div>` : ""}
         </div>
       </div>
-      ${a.flowYear?.note ? `<p class="muted fyn">${esc(a.flowYear.note)}</p>` : ""}
+      ${a.flowYear && (a.flowYear.meaning || a.flowYear.note) ? `<div class="fyb">
+        ${a.flowYear.meaning ? `<p><b>流年 ${a.flowYear.n}</b>｜${esc(a.flowYear.meaning)}</p>` : ""}
+        ${a.flowYear.newTip ? `<p class="muted">${esc(a.flowYear.newTip)}</p>` : ""}
+        ${a.flowYear.envNote ? `<p><b>大環境 ${esc(a.flowYear.env)}</b>｜${esc(a.flowYear.envNote)}</p>` : ""}
+        ${a.flowYear.note ? `<p class="muted">${esc(a.flowYear.note)}</p>` : ""}
+      </div>` : ""}
       ${person ? `<div class="actions">
         <label for="pcat" hidden>分類</label>
         <select id="pcat" class="pill" onchange="setPersonCat('${person.id}', this.value)">
@@ -229,7 +234,8 @@ function renderAnalysis(person, a) {
     <section class="card" id="s-deal" aria-labelledby="h-deal">
       <h2 id="h-deal">溝通成交</h2>
       <div class="callout"><span class="lab">溝通風格</span>${esc(d.style)}</div>
-      ${a.persuasion ? `<div class="callout"><span class="lab">說服路線</span><b>${esc(a.persuasion)}</b></div>` : ""}
+      ${a.persuasion ? `<div class="callout"><span class="lab">說服路線</span><b>${esc(a.persuasion)}</b>${a.close ? `<div class="muted" style="margin-top:4px">成交時：${esc(a.close)}</div>` : ""}</div>` : ""}
+      ${a.tempo ? `<div class="callout"><span class="lab">節奏</span>${esc(a.tempo.text)}</div>` : ""}
       ${a.buy || a.consume ? `<div class="callout"><span class="lab">消費觀</span>${esc(a.buy || "")}${a.consume ? `<br>${m.n} 號：${esc(a.consume)}` : ""}</div>` : ""}
       ${a.visionaryTimeline ? `<p class="muted">${esc(a.visionaryTimeline)}</p>` : ""}
       <h3>他喜歡</h3>${chips(m.comm.like, "like")}
@@ -241,7 +247,8 @@ function renderAnalysis(person, a) {
           ${a.icebreaker.high ? `<div style="margin-top:6px">${chips(a.icebreaker.high, "like")}</div>` : ""}</div>
         <div><span class="lab">${esc(a.innerCode.note || "右星位 10%")}</span>
           <div><span class="num">${a.innerCode.n}</span>${esc(a.innerCode.gift)}｜${esc(a.innerCode.talent || "")}</div>
-          ${a.innerCode.expect ? `<div class="muted" style="margin-top:4px">期望「${esc(a.innerCode.expect)}」</div>` : ""}</div>
+          ${a.innerCode.expect ? `<div class="muted" style="margin-top:4px">期望「${esc(a.innerCode.expect)}」</div>` : ""}
+          ${a.innerCode.tip ? `<div class="muted" style="margin-top:4px">${esc(a.innerCode.tip)}</div>` : ""}</div>
       </div>
       ${a.commOrder ? `<p class="muted" style="margin-top:10px">${esc(a.commOrder)}</p>` : ""}
       ${a.outerOnlyNote ? `<h3>內沒外有（${esc(a.outerOnlyNote.meaning)}）</h3>${chips(a.outerOnlyNote.gifts, "")}` : ""}
@@ -291,10 +298,12 @@ function moreSection(a) {
   const split = (t) => { const i = t.indexOf("＝"); return i < 0 ? [t, ""] : [t.slice(0, i), t.slice(i + 1)]; };
   return `<section class="card" id="s-more" aria-labelledby="h-more">
     <h2 id="h-more">組合與細節</h2>
-    ${combos.length ? `<h3 class="first">組合特質 <small>內圈同時具備</small></h3>
+    ${combos.length ? `<h3 class="first">組合特質 <small>內圈的號碼搭配</small></h3>
       <ul class="combos">${combos.map((cb) => `<li>
-        <span class="nums" aria-label="${cb.nums.join("、")} 號">${cb.nums.map(mini).join("")}</span>
-        <span class="tx">${cb.label ? `<b>${esc(cb.label)}</b>` : ""}${esc(cb.text)}</span></li>`).join("")}</ul>` : ""}
+        ${cb.pattern ? `<span class="nums pat">盤型</span>`
+          : cb.missing ? `<span class="nums off" aria-label="內圈沒有 ${cb.missing.join("、")} 號">${cb.missing.map(mini).join("")}</span>`
+          : `<span class="nums" aria-label="${cb.nums.join("、")} 號">${cb.nums.map(mini).join("")}</span>`}
+        <span class="tx">${cb.pattern ? `<b>${esc(cb.label)}</b>` : cb.missing ? `<b>內圈沒有 ${cb.missing.join("、")}</b>` : cb.label ? `<b>${esc(cb.label)}</b>` : ""}${esc(cb.text)}</span></li>`).join("")}</ul>` : ""}
     ${hm.length ? `<h3>有無判讀 <small>內圈有沒有這個號碼</small></h3>
       <div class="hm">
         ${has.length ? `<div><span class="lab">${ICON.yes} 有</span>${has.map((h) => `<div class="hmi">${mini(h.n)}<span>${esc(h.text)}</span></div>`).join("")}</div>` : ""}
@@ -415,7 +424,8 @@ function renderCompare(meR, otR) {
       <h2>談的順序</h2>
       <div class="callout"><span class="lab">1・破冰（左星位）</span>從 <span class="num">${ot.icebreaker.n}</span><b>${esc(ot.icebreaker.gift)}</b> 切入</div>
       <div class="callout"><span class="lab">2・主軸</span><b>${esc(ot.doctrine.talk)}</b>｜${esc(ot.doctrine.money)}${ot.buy ? `<div class="muted">${esc(ot.buy)}</div>` : ""}</div>
-      ${ot.persuasion ? `<div class="callout"><span class="lab">3・說服路線</span><b>${esc(ot.persuasion)}</b></div>` : ""}
+      ${ot.persuasion ? `<div class="callout"><span class="lab">3・說服路線</span><b>${esc(ot.persuasion)}</b>${ot.close ? `<div class="muted" style="margin-top:4px">成交時：${esc(ot.close)}</div>` : ""}</div>` : ""}
+      ${ot.tempo ? `<div class="callout"><span class="lab">節奏</span>${esc(ot.tempo.text)}${me.tempo && me.tempo.kind !== ot.tempo.kind ? `<div class="muted" style="margin-top:4px">${esc(ot.tempo.mismatch)}</div>` : ""}</div>` : ""}
       ${ot.visionaryTimeline ? `<p class="muted">${esc(ot.visionaryTimeline)}</p>` : ""}
       <div class="callout" style="border-color:var(--hate)"><span class="lab">卡點（右星位）</span><span class="num">${ot.innerCode.n}</span><b>${esc(ot.innerCode.gift)}</b>——談不動時，卡的多半在這</div>
       <h3>做這些（他喜歡）</h3>${chips(ot.main.comm.like, "like")}
@@ -428,6 +438,10 @@ function renderCompare(meR, otR) {
       <h3 style="margin-top:0">我的低能量（在他面前收斂）</h3>${chips(me.main.low, "hate")}
       <p class="muted" style="margin-top:8px">對照上面「他討厭」逐項檢查——你的低能量撞上他的雷，單就掉了。</p>
       <h3>我的高能量（放大這些優勢）</h3>${chips(me.main.high, "like")}
+      ${me.seller ? `<h3>我做業務的卡點</h3>
+        <div class="line"><b>卡點</b>｜${esc(me.seller.block)}</div>
+        <div class="line"><b>突破</b>｜${esc(me.seller.fix)}</div>
+        ${me.seller.note ? `<p class="muted" style="margin-top:6px">${esc(me.seller.note)}</p>` : ""}` : ""}
       ${me.doctrine.key !== ot.doctrine.key ? `<div class="callout" style="margin-top:14px">你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），對方是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）——別用你自己習慣被打動的方式去談他。</div>` : ""}
     </section>`;
   top0();
@@ -509,10 +523,10 @@ function devApi(path, opt) {
       high: ["示意高1","示意高2"], low: ["示意低1","示意低2"], comm: { like: ["示意喜歡A","示意喜歡B"], hate: ["示意討厭A"] },
       depth: ["示意課堂筆記一", "示意課堂筆記二"] },
     persuasion: "示意路線", buy: "示意消費軸", consume: "示意消費觀", visionaryTimeline: null,
-    combos: [{ nums: [1,3,5,8], label: "示意組", text: "示意組合說明比較長一點，看換行的樣子" }, { nums: [1,6,8], label: null, text: "示意組合" }, { nums: [1,8], text: "示意組合二" }],
+    combos: [{ nums: [], pattern: true, label: "示意盤型", text: "示意盤型說明" }, { nums: [], missing: [2,7,9], text: "示意都沒有的組合" }, { nums: [1,3,5,8], label: "示意組", text: "示意組合說明比較長一點，看換行的樣子" }, { nums: [1,6,8], label: null, text: "示意組合" }, { nums: [1,8], text: "示意組合二" }],
     haveMissing: [{ n: 2, has: false, text: "示意沒2" }, { n: 3, has: false, text: "示意沒3" }, { n: 6, has: true, text: "示意有6，說明長一點" }],
     icebreaker: { n: 6, gift: "示意", talent: "示意能力", high: ["示意高1","示意高2"], note: "左星位／入口碼 10%｜破冰切入", tip: "示意入口碼提醒" },
-    innerCode: { n: 8, gift: "示意", talent: "示意能力", expect: "示意期望", note: "右星位 10%｜卡點" },
+    innerCode: { n: 8, gift: "示意", talent: "示意能力", expect: "示意期望", note: "右星位 10%｜卡點", tip: "示意卡點原則" },
     motivation: [6,1], energy: [1,8], subconscious: [6,8,7],
     presenceMeaning: { many: "示意明顯", just: "示意適中", outer_only: "示意外有", none: "示意缺" },
     deep: [
@@ -523,7 +537,9 @@ function devApi(path, opt) {
       { title: "外圈 21–40 歲｜工作·人際", note: "示意外圈說明", nums: [{n:4,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{tag:"總",n:3,gift:"示意",talent:"示意能力"}] },
     ],
     outerOnlyNote: { nums: [3,4,5], meaning: "示意說明", gifts: ["3＝示意","4＝示意","5＝示意"] },
-    flowYear: { year: 2027, period: "2026/10–2027/9", env: "292", n: 9, note: "示意流年通則說明，長度跟正式一句話差不多，看換行的樣子。" },
+    flowYear: { year: 2027, period: "2026/10–2027/9", env: "292", n: 9, nextN: 1, note: "示意流年通則說明，長度跟正式一句話差不多，看換行的樣子。", meaning: "示意流年說明：大約一句話的長度，看換行的樣子", newTip: "示意本來沒有的提示", envNote: "示意大環境說明。" },
+    tempo: { kind: "slow", text: "示意節奏：慢。", mismatch: "示意節奏不同提醒。" }, close: "示意成交時一句",
+    seller: { block: "示意業務卡點", fix: "示意突破方法", note: "示意總原則。" },
     commOrder: "示意溝通順序：先甲、再乙、最後丙",
     codesMeta: { readingNote: "示意讀法", stageNote: "示意運勢說明" },
     codes: ["IJM","KLN","MNO","IMX","JMW","XWS","NOQ","MOP","QPR","KNV","LNU","VUT"].map((key, i) => ({ key,
