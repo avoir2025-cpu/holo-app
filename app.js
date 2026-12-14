@@ -1,4 +1,4 @@
-const APP_VERSION = "3.4"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "3.5"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -196,6 +196,7 @@ function renderAnalysis(person, a) {
           ${a.flowYear ? `<div class="fy"><span>${a.flowYear.year} 流年<span class="muted">（${esc(a.flowYear.period)}）</span></span><span>個人流年 <b class="num">${a.flowYear.n}</b><span class="muted">｜大環境 ${esc(a.flowYear.env)}</span></span></div>` : ""}
         </div>
       </div>
+      ${a.flowYear?.note ? `<p class="muted fyn">${esc(a.flowYear.note)}</p>` : ""}
       ${person ? `<div class="actions">
         <label for="pcat" hidden>分類</label>
         <select id="pcat" class="pill" onchange="setPersonCat('${person.id}', this.value)">
@@ -236,11 +237,13 @@ function renderAnalysis(person, a) {
       <div class="pair">
         <div><span class="lab">${esc(a.icebreaker.note || "破冰切入（左星位 10%）")}</span>
           <div><span class="num">${a.icebreaker.n}</span>${esc(a.icebreaker.gift)}｜${esc(a.icebreaker.talent)}</div>
+          ${a.icebreaker.tip ? `<div class="muted" style="margin-top:4px">${esc(a.icebreaker.tip)}</div>` : ""}
           ${a.icebreaker.high ? `<div style="margin-top:6px">${chips(a.icebreaker.high, "like")}</div>` : ""}</div>
         <div><span class="lab">${esc(a.innerCode.note || "右星位 10%")}</span>
           <div><span class="num">${a.innerCode.n}</span>${esc(a.innerCode.gift)}｜${esc(a.innerCode.talent || "")}</div>
           ${a.innerCode.expect ? `<div class="muted" style="margin-top:4px">期望「${esc(a.innerCode.expect)}」</div>` : ""}</div>
       </div>
+      ${a.commOrder ? `<p class="muted" style="margin-top:10px">${esc(a.commOrder)}</p>` : ""}
       ${a.outerOnlyNote ? `<h3>內沒外有（${esc(a.outerOnlyNote.meaning)}）</h3>${chips(a.outerOnlyNote.gifts, "")}` : ""}
     </section>
 
@@ -508,7 +511,7 @@ function devApi(path, opt) {
     persuasion: "示意路線", buy: "示意消費軸", consume: "示意消費觀", visionaryTimeline: null,
     combos: [{ nums: [1,3,5,8], label: "示意組", text: "示意組合說明比較長一點，看換行的樣子" }, { nums: [1,6,8], label: null, text: "示意組合" }, { nums: [1,8], text: "示意組合二" }],
     haveMissing: [{ n: 2, has: false, text: "示意沒2" }, { n: 3, has: false, text: "示意沒3" }, { n: 6, has: true, text: "示意有6，說明長一點" }],
-    icebreaker: { n: 6, gift: "示意", talent: "示意能力", high: ["示意高1","示意高2"], note: "左星位 10%｜破冰切入" },
+    icebreaker: { n: 6, gift: "示意", talent: "示意能力", high: ["示意高1","示意高2"], note: "左星位／入口碼 10%｜破冰切入", tip: "示意入口碼提醒" },
     innerCode: { n: 8, gift: "示意", talent: "示意能力", expect: "示意期望", note: "右星位 10%｜卡點" },
     motivation: [6,1], energy: [1,8], subconscious: [6,8,7],
     presenceMeaning: { many: "示意明顯", just: "示意適中", outer_only: "示意外有", none: "示意缺" },
@@ -520,7 +523,8 @@ function devApi(path, opt) {
       { title: "外圈 21–40 歲｜工作·人際", note: "示意外圈說明", nums: [{n:4,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{tag:"總",n:3,gift:"示意",talent:"示意能力"}] },
     ],
     outerOnlyNote: { nums: [3,4,5], meaning: "示意說明", gifts: ["3＝示意","4＝示意","5＝示意"] },
-    flowYear: { year: 2027, period: "2026/10–2027/9", env: "292", n: 9 },
+    flowYear: { year: 2027, period: "2026/10–2027/9", env: "292", n: 9, note: "示意流年通則說明，長度跟正式一句話差不多，看換行的樣子。" },
+    commOrder: "示意溝通順序：先甲、再乙、最後丙",
     codesMeta: { readingNote: "示意讀法", stageNote: "示意運勢說明" },
     codes: ["IJM","KLN","MNO","IMX","JMW","XWS","NOQ","MOP","QPR","KNV","LNU","VUT"].map((key, i) => ({ key,
       zone: "z", zoneLabel: "示意分區", name: [0,1,2,5,8,11].includes(i) ? `示意碼${i}` : null, alias: i === 1 ? "示意別名" : null,
