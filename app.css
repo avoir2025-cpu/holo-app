@@ -283,7 +283,8 @@ footer .ver{margin-top:6px;font-size:.72rem;color:var(--ink-4);letter-spacing:.0
 .code .tn{margin-top:8px;font-size:.8rem}
 .fyb{margin-top:10px;font-size:.86rem;line-height:1.6;display:grid;gap:4px}
 .fyb p{margin:0}
-.combos .nums.off .seal{opacity:.45;text-decoration:line-through}
+.combos .nums .off{display:flex;gap:3px}
+.combos .nums .off .seal{opacity:.45;text-decoration:line-through}
 .combos .nums.pat{font-size:.72rem;color:var(--ink-3);border:1px solid var(--rule-strong);border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:start}
 
 /* ── 成交上的卡點（本人頁）── */
@@ -328,3 +329,8 @@ footer .ver{margin-top:6px;font-size:.72rem;color:var(--ink-4);letter-spacing:.0
 .tips{list-style:none;display:grid;gap:10px}
 .tips li{border-left:3px solid var(--hate);padding:2px 0 2px 12px;font-size:.94rem;text-wrap:pretty}
 .tips li b{display:block;color:var(--ink);font-size:.9rem}
+/* v3.8 溝通建議：蓋牌提示、怎麼接 */
+.duo-intro{margin:8px auto 0;max-width:30em;font-size:.9rem;color:var(--ink-2);text-align:center}
+.howto{margin-top:8px;padding:8px 10px;border-left:2px solid var(--celadon);background:color-mix(in srgb,var(--celadon) 7%,transparent);border-radius:0 6px 6px 0;font-size:.9rem;line-height:1.6}
+.howto .lab{display:block;margin-bottom:2px}
+.combos .nums>span{display:flex;gap:3px}

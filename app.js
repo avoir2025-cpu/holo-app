@@ -1,4 +1,4 @@
-const APP_VERSION = "3.7"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "3.8"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -79,9 +79,9 @@ async function viewHome(q = "") {
         `<button type="button" aria-pressed="${c === curCat}" onclick="setCat('${c}')">${c || "全部"}</button>`).join("")}</div>
     </search>
     <div class="card mist" style="margin-top:14px">
-      <h2>快速排盤 <small>不會存進名單</small></h2>
+      <h2>快速排盤 <small>輸入西元國曆生日・不會存進名單</small></h2>
       <form class="row-form" onsubmit="event.preventDefault();quickAnalyze()" style="display:flex;gap:8px">
-        <label for="qbd" hidden>生日</label>
+        <label for="qbd" hidden>生日（西元國曆）</label>
         <input id="qbd" name="birthday" type="date" required style="flex:1;background:var(--sheet)">
         <button class="btn" type="submit">排盤</button>
       </form>
@@ -249,6 +249,7 @@ function renderAnalysis(person, a) {
         <div><span class="lab">${esc(a.innerCode.note || "右星位 10%")}</span>
           <div><span class="num">${a.innerCode.n}</span>${esc(a.innerCode.gift)}｜${esc(a.innerCode.talent || "")}</div>
           ${a.innerCode.expect ? `<div class="muted" style="margin-top:4px">期望「${esc(a.innerCode.expect)}」</div>` : ""}
+          ${a.innerCode.innerTip ? `<div class="muted" style="margin-top:4px">${esc(a.innerCode.innerTip)}</div>` : ""}
           ${a.innerCode.tip ? `<div class="muted" style="margin-top:4px">${esc(a.innerCode.tip)}</div>` : ""}</div>
       </div>
       ${a.commOrder ? `<p class="muted" style="margin-top:10px">${esc(a.commOrder)}</p>` : ""}
@@ -261,6 +262,11 @@ function renderAnalysis(person, a) {
         <div class="blk"><span class="lab">${ICON.no} 容易卡在</span><p>${esc(a.seller.block)}</p></div>
         <div class="fix"><span class="lab">${ICON.yes} 突破方法</span><p>${esc(a.seller.fix)}</p></div>
       </div>
+      ${a.seller.more ? `<h3>另外也要留意</h3><div class="sell">
+        ${a.seller.more.block ? `<div class="blk"><span class="lab">${ICON.no} 容易卡在</span><p>${esc(a.seller.more.block)}</p></div>` : ""}
+        <div class="fix"><span class="lab">${ICON.yes} ${a.seller.more.block ? "突破方法" : "也可以這樣突破"}</span><p>${esc(a.seller.more.fix)}</p></div>
+      </div>` : ""}
+      ${a.seller.practice ? `<div class="callout" style="margin-top:12px"><span class="lab">怎麼練</span>${esc(a.seller.practice)}</div>` : ""}
       ${a.seller.note ? `<p class="muted" style="margin-top:10px">${esc(a.seller.note)}</p>` : ""}
     </section>` : ""}
 
@@ -311,13 +317,12 @@ function moreSection(a) {
     ${combos.length ? `<h3 class="first">組合特質 <small>內圈的號碼搭配</small></h3>
       <ul class="combos">${combos.map((cb) => `<li>
         ${cb.pattern ? `<span class="nums pat">盤型</span>`
-          : cb.missing ? `<span class="nums off" aria-label="內圈沒有 ${cb.missing.join("、")} 號">${cb.missing.map(mini).join("")}</span>`
-          : `<span class="nums" aria-label="${cb.nums.join("、")} 號">${cb.nums.map(mini).join("")}</span>`}
-        <span class="tx">${cb.pattern ? `<b>${esc(cb.label)}</b>` : cb.missing ? `<b>內圈沒有 ${cb.missing.join("、")}</b>` : cb.label ? `<b>${esc(cb.label)}</b>` : ""}${esc(cb.text)}</span></li>`).join("")}</ul>` : ""}
+          : `<span class="nums">${cb.nums.length ? `<span aria-label="${cb.nums.join("、")} 號">${cb.nums.map(mini).join("")}</span>` : ""}${cb.missing ? `<span class="off" aria-label="內圈沒有 ${cb.missing.join("、")} 號">${cb.missing.map(mini).join("")}</span>` : ""}</span>`}
+        <span class="tx">${cb.label ? `<b>${esc(cb.label)}</b>` : cb.missing ? `<b>內圈沒有 ${cb.missing.join("、")}</b>` : ""}${esc(cb.text)}</span></li>`).join("")}</ul>` : ""}
     ${hm.length ? `<h3>有無判讀 <small>內圈有沒有這個號碼</small></h3>
       <div class="hm">
         ${has.length ? `<div><span class="lab">${ICON.yes} 有</span>${has.map((h) => `<div class="hmi">${mini(h.n)}<span>${esc(h.text)}</span></div>`).join("")}</div>` : ""}
-        ${miss.length ? `<div class="miss"><span class="lab">${ICON.no} 沒有</span>${miss.map((h) => `<div class="hmi">${mini(h.n)}<span>${esc(h.text)}</span></div>`).join("")}</div>` : ""}
+        ${miss.length ? `<div class="miss"><span class="lab">${ICON.no} 沒有</span>${miss.map((h) => `<div class="hmi">${mini(h.n)}<span>${h.kind === "none" ? `<b>內外都沒有</b>｜` : h.kind === "outer_only" ? `<b>內沒外有</b>｜` : ""}${esc(h.text)}</span></div>`).join("")}</div>` : ""}
       </div>` : ""}
     ${drives.length ? `<h3>內在驅力</h3>
       <div class="drives">${drives.map((d) => { const [name, how] = split(d.title); return `<div class="drive">
@@ -422,9 +427,20 @@ function renderCompare(meR, otR) {
   const sameDoc = me.doctrine.key === ot.doctrine.key;
   const tempoWord = (tp) => tp ? (tp.kind === "fast" ? "快" : "慢") : "—";
   const watch = me.seller && (me.seller.watch || []).includes(ot.main.n);
+  // 配對提醒條件（規則在伺服器端，這裡只比對）：O 主性格、has 內圈全有、any 有其一、lacks 內圈全無、atLeast 至少幾個
+  const fit = (cond, a) => !cond || ((!cond.O || cond.O.includes(a.main.n))
+    && (!cond.has || cond.has.every((n) => a.inner.includes(n)))
+    && (!cond.any || cond.any.some((n) => a.inner.includes(n)))
+    && (!cond.lacks || cond.lacks.every((n) => !a.inner.includes(n)))
+    && (!cond.atLeast || cond.atLeast.of.filter((n) => a.inner.includes(n)).length >= cond.atLeast.n));
+  const pairs = (me.pairTips || []).filter((t) => fit(t.me, me) && fit(t.ot, ot))
+    .map((t) => `<li><b>${esc(t.title.replace("{ot}", ot.main.n))}</b>${esc(t.text)}</li>`);
+  const cn = me.compareNotes || {};
   const tips = [
     watch ? `<li><b>你 ${me.main.n} 號、他 ${ot.main.n} 號</b>你容易「${esc(me.seller.block)}」。${esc(me.seller.fix)}。</li>` : "",
     ot.tempo && me.tempo && me.tempo.kind !== ot.tempo.kind ? `<li><b>節奏不一樣</b>你${tempoWord(me.tempo)}、他${tempoWord(ot.tempo)}。${esc(ot.tempo.text.replace(/^節奏[^：]*：/, ""))}</li>` : "",
+    ...pairs,
+    ot.compareNotes?.born2000 ? `<li><b>2000 年以後出生</b>${esc(ot.compareNotes.born2000.replace(/^他是 2000 年以後出生的：/, ""))}</li>` : "",
     !sameDoc ? `<li><b>主義不一樣</b>你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），他是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）。別用你自己習慣被打動的方式去談他。</li>` : "",
   ].filter(Boolean);
   setBar("溝通建議", backBtn(`viewPerson('${otR.person.id}')`));
@@ -436,6 +452,7 @@ function renderCompare(meR, otR) {
         <div class="who"><span class="seal lg">${ot.main.n}</span><b>${name}</b><span>${esc(ot.doctrine.label)}</span></div>
       </div>
       <h1>和 ${name} 的溝通建議</h1>
+      ${cn.intro ? `<p class="duo-intro">${esc(cn.intro)}</p>` : ""}
       <div class="duo-tags">
         <span class="chip tag${sameDoc ? "" : " diff"}">主義${sameDoc ? "相同" : "不同"}</span>
         ${ot.tempo ? `<span class="chip tag${me.tempo && me.tempo.kind !== ot.tempo.kind ? " diff" : ""}">他節奏${tempoWord(ot.tempo)}</span>` : ""}
@@ -449,14 +466,17 @@ function renderCompare(meR, otR) {
           <span class="lab">破冰｜入口碼</span>
           <div class="pt"><span class="num">${ot.icebreaker.n}</span><b>${esc(ot.icebreaker.gift)}</b></div>
           ${ot.icebreaker.tip ? `<p class="muted">${esc(ot.icebreaker.tip)}</p>` : ""}
-          ${ot.icebreaker.high ? chips(ot.icebreaker.high, "like") : ""}</div></li>
+          ${ot.icebreaker.high ? chips(ot.icebreaker.high, "like") : ""}
+          ${ot.emotion ? `<p class="howto"><span class="lab">他的情緒怎麼接</span>${esc(ot.emotion)}</p>` : ""}</div></li>
         <li class="warn"><span class="pn">2</span><div>
           <span class="lab">卡點｜內在碼</span>
           <div class="pt"><span class="num">${ot.innerCode.n}</span><b>${esc(ot.innerCode.gift)}</b></div>
-          <p class="muted">談不動時，卡的多半在這${ot.innerCode.expect ? `；他期望「${esc(ot.innerCode.expect)}」` : ""}。</p></div></li>
+          <p class="muted">談不動時，卡的多半在這${ot.innerCode.expect ? `；他期望「${esc(ot.innerCode.expect)}」` : ""}。</p>
+          ${ot.innerCode.innerTip ? `<p class="muted">${esc(ot.innerCode.innerTip)}</p>` : ""}</div></li>
         <li><span class="pn">3</span><div>
           <span class="lab">主軸｜主性格 ${ot.main.n} 號・${esc(ot.doctrine.label)}</span>
           <div class="pt"><b>${esc(ot.doctrine.talk)}</b>｜${esc(ot.doctrine.money)}</div>
+          ${ot.approach ? `<p class="howto"><span class="lab">${ot.main.n} 號怎麼接</span>${esc(ot.approach)}</p>` : ""}
           ${ot.buy ? `<p class="muted">${esc(ot.buy)}</p>` : ""}
           ${ot.visionaryTimeline ? `<p class="muted">${esc(ot.visionaryTimeline)}</p>` : ""}</div></li>
         ${ot.persuasion ? `<li><span class="pn">4</span><div>
@@ -473,13 +493,14 @@ function renderCompare(meR, otR) {
         <div class="do"><span class="lab">${ICON.yes} 他喜歡</span><ul>${(ot.main.comm.like || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div class="dont"><span class="lab">${ICON.no} 他討厭</span><ul>${(ot.main.comm.hate || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
       </div>
-      ${(ot.haveMissing || []).length ? `<h3>應對要點</h3>${ot.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
+      ${(ot.haveMissing || []).length ? `<h3>應對要點</h3>${ot.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : h.kind === "none" ? "內外都沒有" : h.kind === "outer_only" ? "內沒外有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
     </section>
 
     <section class="card">
       <h2>你們之間要留意</h2>
       ${tips.length ? `<ul class="tips">${tips.join("")}</ul>` : ""}
-      <h3${tips.length ? "" : ` style="margin-top:0"`}>在他面前收斂</h3>${chips(me.main.low, "hate")}
+      <h3${tips.length ? "" : ` style="margin-top:0"`}>在他面前收斂</h3>
+      ${cn.restrain ? `<p class="muted" style="margin:-2px 0 8px">${esc(cn.restrain)}</p>` : ""}${chips(me.main.low, "hate")}
       <p class="muted" style="margin-top:8px">你的低能量撞上他討厭的事，單就容易掉。</p>
       ${me.seller ? `<button class="btn sm quiet" type="button" style="margin-top:14px" onclick="viewPerson('${meR.person.id}', 's-sell')">看我成交上的卡點</button>` : ""}
     </section>`;
