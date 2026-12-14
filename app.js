@@ -1,4 +1,4 @@
-const APP_VERSION = "3.3"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "3.4"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -320,7 +320,7 @@ function codesSection(a) {
       <div class="ch"><b>${esc(cd.name)}</b>${cd.alias ? `<span class="muted">（${esc(cd.alias)}）</span>` : ""}
         ${cd.current ? `<span class="chip like">目前走這組</span>` : ""}<span class="key">${esc(cd.key)}</span></div>
       ${cd.look ? `<p class="muted">${esc(cd.look)}</p>` : ""}
-      ${triple(cd)}</div>`).join("")}
+      ${triple(cd)}${cd.totalNote ? `<p class="muted tn">${esc(cd.totalNote)}</p>` : ""}</div>`).join("")}
     ${a.codesMeta?.stageNote ? `<p class="muted" style="margin-top:10px">${esc(a.codesMeta.stageNote)}</p>` : ""}
     ${rest.length ? `<details class="more"><summary>其他 ${rest.length} 組</summary>
       ${rest.map((cd) => `<div class="line"><span class="muted">${esc(cd.zoneLabel)}　</span>${cd.steps.map((st) => `<span class="num">${st.n}</span>${esc(st.gift)}`).join(" → ")}</div>`).join("")}
@@ -524,7 +524,7 @@ function devApi(path, opt) {
     codesMeta: { readingNote: "示意讀法", stageNote: "示意運勢說明" },
     codes: ["IJM","KLN","MNO","IMX","JMW","XWS","NOQ","MOP","QPR","KNV","LNU","VUT"].map((key, i) => ({ key,
       zone: "z", zoneLabel: "示意分區", name: [0,1,2,5,8,11].includes(i) ? `示意碼${i}` : null, alias: i === 1 ? "示意別名" : null,
-      look: [0,1,2,5,8,11].includes(i) ? "示意說明" : null, current: key === "QPR",
+      look: [0,1,2,5,8,11].includes(i) ? "示意說明" : null, current: key === "QPR", totalNote: key === "QPR" ? "示意：最後一碼一定跟主性格的主義一致。" : null,
       steps: key.split("").map((pos, j) => ({ pos, step: ["一","二","三"][j], n: (i + j) % 9 + 1, gift: "示意" })) })) };
   const Bme = { ...A, doctrine: { ...A.doctrine, key: "y", label: "示意主義乙", talk: "談YY", note: "示意附註" }, main: { ...A.main, n: 3 } };
   const P = { id: "00000000-0000-4000-8000-000000000000", name: "測試客戶", birthday: "1980-10-06",
