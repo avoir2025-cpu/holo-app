@@ -285,3 +285,46 @@ footer .ver{margin-top:6px;font-size:.72rem;color:var(--ink-4);letter-spacing:.0
 .fyb p{margin:0}
 .combos .nums.off .seal{opacity:.45;text-decoration:line-through}
 .combos .nums.pat{font-size:.72rem;color:var(--ink-3);border:1px solid var(--rule-strong);border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:start}
+
+/* ── 成交上的卡點（本人頁）── */
+.sell{display:grid;gap:10px}
+.sell>div{border-radius:var(--r-sm);padding:12px 14px}
+.sell .blk{background:var(--hate-wash)}
+.sell .fix{background:var(--like-wash)}
+.sell .lab{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.sell .blk .lab{color:var(--hate)} .sell .fix .lab{color:var(--like)}
+.sell p{margin-top:2px;color:var(--ink)}
+
+/* ── 溝通建議 ── */
+.duo{text-align:center}
+.duo-pair{display:grid;grid-template-columns:1fr 56px 1fr;align-items:start}
+.duo .who{display:grid;justify-items:center;gap:2px;min-width:0}
+.duo .who .seal{margin-bottom:6px}
+.duo .who b{font-family:var(--serif);font-size:1rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duo .who span:not(.seal){font-size:.8rem;color:var(--ink-3)}
+.duo .link{height:84px;display:grid;place-items:center}
+.duo .link i{display:block;width:100%;height:1px;background:repeating-linear-gradient(90deg,var(--ink-4) 0 4px,transparent 4px 8px)}
+.duo h1{font-size:1.25rem;margin-top:14px}
+.duo-tags{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip.tag.diff{border-color:color-mix(in oklab,var(--hate) 45%,transparent);color:var(--hate)}
+.plan{list-style:none;display:grid;gap:0;margin-top:4px}
+.plan>li{display:grid;grid-template-columns:30px 1fr;gap:12px;position:relative;padding-bottom:16px}
+.plan>li:last-child{padding-bottom:0}
+.plan>li:not(:last-child)::after{content:"";position:absolute;left:14.5px;top:32px;bottom:2px;width:1px;background:var(--rule-strong)}
+.plan .pn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:.92rem;
+  color:var(--celadon);border:1.5px solid var(--celadon);background:var(--sheet)}
+.plan .warn .pn{color:var(--hate);border-color:var(--hate)}
+.plan .lab{display:block;padding-top:4px}
+.plan .pt{margin:2px 0 2px;font-size:1rem}
+.plan .pt b{color:var(--ink)}
+.plan p.muted{margin-top:2px}
+.plan .chips{margin-top:6px}
+.dodont{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dodont>div{border-radius:var(--r-sm);padding:12px}
+.dodont .do{background:var(--like-wash)} .dodont .dont{background:var(--hate-wash)}
+.dodont .lab{display:inline-flex;align-items:center;gap:5px;font-weight:600;margin-bottom:4px}
+.dodont .do .lab{color:var(--like)} .dodont .dont .lab{color:var(--hate)}
+.dodont ul{list-style:none;display:grid;gap:4px;font-size:.92rem}
+.tips{list-style:none;display:grid;gap:10px}
+.tips li{border-left:3px solid var(--hate);padding:2px 0 2px 12px;font-size:.94rem;text-wrap:pretty}
+.tips li b{display:block;color:var(--ink);font-size:.9rem}

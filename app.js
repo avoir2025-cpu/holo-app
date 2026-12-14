@@ -1,4 +1,4 @@
-const APP_VERSION = "3.6"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "3.7"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -173,9 +173,10 @@ async function quickAnalyze() {
   try { const { analysis } = await api("/analyze?birthday=" + bd); renderAnalysis(null, analysis); }
   catch (e) { toast(e.message); }
 }
-async function viewPerson(id) {
+async function viewPerson(id, anchor) {
   app.innerHTML = `<div class="skel" style="height:140px"></div><div class="skel" style="height:320px"></div>`;
-  try { const { person, analysis } = await api("/people/" + id); renderAnalysis(person, analysis); }
+  try { const { person, analysis } = await api("/people/" + id); renderAnalysis(person, analysis);
+    if (anchor) document.getElementById(anchor)?.scrollIntoView(); }
   catch (e) { app.innerHTML = `<div class="err" role="alert">${esc(e.message)}</div><button class="btn quiet" type="button" onclick="viewHome()">回到名單</button>`; }
 }
 
@@ -209,12 +210,12 @@ function renderAnalysis(person, a) {
         </select>
         <span style="flex:1"></span>
         <button class="btn sm quiet" type="button" onclick="viewEdit()">編輯</button>
-        ${isSelf ? "" : `<button class="btn sm" type="button" onclick="goCompare()">本人對照</button>`}
+        ${isSelf ? "" : `<button class="btn sm" type="button" onclick="goCompare()">溝通建議</button>`}
       </div>` : `<p class="muted" style="margin-top:12px">這是快速排盤，不會存進名單。要留下來，請用「建檔」。</p>`}
     </section>
 
     <nav class="secnav" aria-label="本頁段落">
-      <a href="#s-chart">全息圖</a><a href="#s-deal">溝通成交</a><a href="#s-main">主性格</a>${(a.codes || []).length ? `<a href="#s-codes">聯合碼</a>` : ""}
+      <a href="#s-chart">全息圖</a><a href="#s-deal">溝通成交</a>${isSelf && a.seller ? `<a href="#s-sell">成交上的卡點</a>` : ""}<a href="#s-main">主性格</a>${(a.codes || []).length ? `<a href="#s-codes">聯合碼</a>` : ""}
       ${(a.deep || []).length || (a.combos || []).length || (a.haveMissing || []).length ? `<a href="#s-more">組合與細節</a>` : ""}
       ${person ? `<a href="#s-notes">複盤筆記</a>` : ""}
     </nav>
@@ -253,6 +254,15 @@ function renderAnalysis(person, a) {
       ${a.commOrder ? `<p class="muted" style="margin-top:10px">${esc(a.commOrder)}</p>` : ""}
       ${a.outerOnlyNote ? `<h3>內沒外有（${esc(a.outerOnlyNote.meaning)}）</h3>${chips(a.outerOnlyNote.gifts, "")}` : ""}
     </section>
+
+    ${isSelf && a.seller ? `<section class="card" id="s-sell" aria-labelledby="h-sell">
+      <h2 id="h-sell">成交上的卡點 <small>依你的主性格 ${m.n} 號</small></h2>
+      <div class="sell">
+        <div class="blk"><span class="lab">${ICON.no} 容易卡在</span><p>${esc(a.seller.block)}</p></div>
+        <div class="fix"><span class="lab">${ICON.yes} 突破方法</span><p>${esc(a.seller.fix)}</p></div>
+      </div>
+      ${a.seller.note ? `<p class="muted" style="margin-top:10px">${esc(a.seller.note)}</p>` : ""}
+    </section>` : ""}
 
     <section class="card" id="s-main" aria-labelledby="h-main">
       <h2 id="h-main">主性格 ${m.n}・${esc(m.gift)} <small>五行屬${esc(m.five)}</small></h2>
@@ -402,47 +412,76 @@ async function goCompare() {
   try {
     const { people } = await api("/people");
     const selfP = people.find((p) => (p.tags || []).includes("本人"));
-    if (!selfP) return toast("請先替自己建檔，分類選「本人」，就能使用本人對照。");
+    if (!selfP) return toast("請先替自己建檔，分類選「本人」，就能看溝通建議。");
     const [meR, otR] = await Promise.all([api("/people/" + selfP.id), api("/people/" + other.id)]);
     renderCompare(meR, otR);
   } catch (e) { toast(e.message); }
 }
 function renderCompare(meR, otR) {
-  const me = meR.analysis, ot = otR.analysis;
-  setBar("本人對照", backBtn(`viewPerson('${otR.person.id}')`));
+  const me = meR.analysis, ot = otR.analysis, name = esc(otR.person.name);
+  const sameDoc = me.doctrine.key === ot.doctrine.key;
+  const tempoWord = (tp) => tp ? (tp.kind === "fast" ? "快" : "慢") : "—";
+  const watch = me.seller && (me.seller.watch || []).includes(ot.main.n);
+  const tips = [
+    watch ? `<li><b>你 ${me.main.n} 號、他 ${ot.main.n} 號</b>你容易「${esc(me.seller.block)}」。${esc(me.seller.fix)}。</li>` : "",
+    ot.tempo && me.tempo && me.tempo.kind !== ot.tempo.kind ? `<li><b>節奏不一樣</b>你${tempoWord(me.tempo)}、他${tempoWord(ot.tempo)}。${esc(ot.tempo.text.replace(/^節奏[^：]*：/, ""))}</li>` : "",
+    !sameDoc ? `<li><b>主義不一樣</b>你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），他是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）。別用你自己習慣被打動的方式去談他。</li>` : "",
+  ].filter(Boolean);
+  setBar("溝通建議", backBtn(`viewPerson('${otR.person.id}')`));
   app.innerHTML = `
-    <section class="card">
-      <div style="display:flex;align-items:center;justify-content:center;gap:14px;text-align:center">
-        <div><span class="seal lg" style="margin:0 auto">${me.main.n}</span><div class="muted" style="margin-top:6px">我｜${esc(me.doctrine.label)}</div></div>
-        <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8h24m-6-6 6 6-6 6" fill="none" stroke="var(--ink-4)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><span class="seal lg" style="margin:0 auto">${ot.main.n}</span><div class="muted" style="margin-top:6px">${esc(otR.person.name)}｜${esc(ot.doctrine.label)}</div></div>
+    <section class="card duo">
+      <div class="duo-pair">
+        <div class="who"><span class="seal lg">${me.main.n}</span><b>我</b><span>${esc(me.doctrine.label)}</span></div>
+        <div class="link" aria-hidden="true"><i></i></div>
+        <div class="who"><span class="seal lg">${ot.main.n}</span><b>${name}</b><span>${esc(ot.doctrine.label)}</span></div>
       </div>
-      <h1 style="font-size:1.3rem;text-align:center;margin-top:14px">怎麼跟 ${esc(otR.person.name)} 談</h1>
+      <h1>和 ${name} 的溝通建議</h1>
+      <div class="duo-tags">
+        <span class="chip tag${sameDoc ? "" : " diff"}">主義${sameDoc ? "相同" : "不同"}</span>
+        ${ot.tempo ? `<span class="chip tag${me.tempo && me.tempo.kind !== ot.tempo.kind ? " diff" : ""}">他節奏${tempoWord(ot.tempo)}</span>` : ""}
+      </div>
     </section>
 
     <section class="card">
-      <h2>談的順序</h2>
-      <div class="callout"><span class="lab">1・破冰（左星位）</span>從 <span class="num">${ot.icebreaker.n}</span><b>${esc(ot.icebreaker.gift)}</b> 切入</div>
-      <div class="callout"><span class="lab">2・主軸</span><b>${esc(ot.doctrine.talk)}</b>｜${esc(ot.doctrine.money)}${ot.buy ? `<div class="muted">${esc(ot.buy)}</div>` : ""}</div>
-      ${ot.persuasion ? `<div class="callout"><span class="lab">3・說服路線</span><b>${esc(ot.persuasion)}</b>${ot.close ? `<div class="muted" style="margin-top:4px">成交時：${esc(ot.close)}</div>` : ""}</div>` : ""}
-      ${ot.tempo ? `<div class="callout"><span class="lab">節奏</span>${esc(ot.tempo.text)}${me.tempo && me.tempo.kind !== ot.tempo.kind ? `<div class="muted" style="margin-top:4px">${esc(ot.tempo.mismatch)}</div>` : ""}</div>` : ""}
-      ${ot.visionaryTimeline ? `<p class="muted">${esc(ot.visionaryTimeline)}</p>` : ""}
-      <div class="callout" style="border-color:var(--hate)"><span class="lab">卡點（右星位）</span><span class="num">${ot.innerCode.n}</span><b>${esc(ot.innerCode.gift)}</b>——談不動時，卡的多半在這</div>
-      <h3>做這些（他喜歡）</h3>${chips(ot.main.comm.like, "like")}
-      <h3>千萬別踩（他討厭）</h3>${chips(ot.main.comm.hate, "hate")}
+      <h2>談的順序 <small>入口碼 → 內在碼 → 主性格</small></h2>
+      <ol class="plan">
+        <li><span class="pn">1</span><div>
+          <span class="lab">破冰｜入口碼</span>
+          <div class="pt"><span class="num">${ot.icebreaker.n}</span><b>${esc(ot.icebreaker.gift)}</b></div>
+          ${ot.icebreaker.tip ? `<p class="muted">${esc(ot.icebreaker.tip)}</p>` : ""}
+          ${ot.icebreaker.high ? chips(ot.icebreaker.high, "like") : ""}</div></li>
+        <li class="warn"><span class="pn">2</span><div>
+          <span class="lab">卡點｜內在碼</span>
+          <div class="pt"><span class="num">${ot.innerCode.n}</span><b>${esc(ot.innerCode.gift)}</b></div>
+          <p class="muted">談不動時，卡的多半在這${ot.innerCode.expect ? `；他期望「${esc(ot.innerCode.expect)}」` : ""}。</p></div></li>
+        <li><span class="pn">3</span><div>
+          <span class="lab">主軸｜主性格 ${ot.main.n} 號・${esc(ot.doctrine.label)}</span>
+          <div class="pt"><b>${esc(ot.doctrine.talk)}</b>｜${esc(ot.doctrine.money)}</div>
+          ${ot.buy ? `<p class="muted">${esc(ot.buy)}</p>` : ""}
+          ${ot.visionaryTimeline ? `<p class="muted">${esc(ot.visionaryTimeline)}</p>` : ""}</div></li>
+        ${ot.persuasion ? `<li><span class="pn">4</span><div>
+          <span class="lab">說服與成交</span>
+          <div class="pt"><b>${esc(ot.persuasion)}</b></div>
+          ${ot.close ? `<p class="muted">成交時：${esc(ot.close)}</p>` : ""}
+          ${ot.tempo ? `<p class="muted">${esc(ot.tempo.text)}</p>` : ""}</div></li>` : ""}
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>做這些、別踩這些</h2>
+      <div class="dodont">
+        <div class="do"><span class="lab">${ICON.yes} 他喜歡</span><ul>${(ot.main.comm.like || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        <div class="dont"><span class="lab">${ICON.no} 他討厭</span><ul>${(ot.main.comm.hate || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      </div>
       ${(ot.haveMissing || []).length ? `<h3>應對要點</h3>${ot.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
     </section>
 
     <section class="card">
-      <h2>我要留意什麼</h2>
-      <h3 style="margin-top:0">我的低能量（在他面前收斂）</h3>${chips(me.main.low, "hate")}
-      <p class="muted" style="margin-top:8px">對照上面「他討厭」逐項檢查——你的低能量撞上他的雷，單就掉了。</p>
-      <h3>我的高能量（放大這些優勢）</h3>${chips(me.main.high, "like")}
-      ${me.seller ? `<h3>我做業務的卡點</h3>
-        <div class="line"><b>卡點</b>｜${esc(me.seller.block)}</div>
-        <div class="line"><b>突破</b>｜${esc(me.seller.fix)}</div>
-        ${me.seller.note ? `<p class="muted" style="margin-top:6px">${esc(me.seller.note)}</p>` : ""}` : ""}
-      ${me.doctrine.key !== ot.doctrine.key ? `<div class="callout" style="margin-top:14px">你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），對方是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）——別用你自己習慣被打動的方式去談他。</div>` : ""}
+      <h2>你們之間要留意</h2>
+      ${tips.length ? `<ul class="tips">${tips.join("")}</ul>` : ""}
+      <h3${tips.length ? "" : ` style="margin-top:0"`}>在他面前收斂</h3>${chips(me.main.low, "hate")}
+      <p class="muted" style="margin-top:8px">你的低能量撞上他討厭的事，單就容易掉。</p>
+      ${me.seller ? `<button class="btn sm quiet" type="button" style="margin-top:14px" onclick="viewPerson('${meR.person.id}', 's-sell')">看我成交上的卡點</button>` : ""}
     </section>`;
   top0();
 }
@@ -472,7 +511,7 @@ function viewAbout(anchor) {
         <ol class="steps">
           <li><div><b>建檔</b><div class="muted">填姓名、生日，選個分類（潛客、客戶、夥伴…）。只想看一下，用首頁的「快速排盤」，不會存檔。</div></div></li>
           <li><div><b>見面前看重點</b><div class="muted">「溝通成交」區塊整理了溝通風格、說服路線、他喜歡與討厭的事、破冰點與卡點。</div></div></li>
-          <li><div><b>先替自己建檔，分類選「本人」</b><div class="muted">之後在任何人的頁面按「本人對照」，就會列出談的順序，以及你自己要收斂的地方。</div></div></li>
+          <li><div><b>先替自己建檔，分類選「本人」</b><div class="muted">之後在任何人的頁面按「溝通建議」，就會列出談的順序、你們之間要留意的地方；你自己頁面也會多一塊「成交上的卡點」。</div></div></li>
           <li><div><b>談完記一筆複盤</b><div class="muted">記下哪裡準、哪裡不準，下次見面前一起看。</div></div></li>
         </ol>
       </section>
@@ -552,8 +591,14 @@ function devApi(path, opt) {
     notes: [{ ts: "2026-08-31T00:00:00Z", text: "示意筆記", verdict: "準" }] };
   const S = { ...P, id: "11111111-0000-4000-8000-000000000000", name: "我自己", tags: ["本人"], main_n: 3, doctrine: "示意主義乙", notes: [] };
   const Q = { ...P, id: "22222222-0000-4000-8000-000000000000", name: "一位名字比較長的潛在客戶", tags: ["潛客"], main_n: 5, notes: [] };
+  const R = window.DEV_REAL;
+  if (R) {
+    if (path.startsWith("/people/1111")) return { person: { ...S, birthday: R.me.birthday, main_n: R.me.main.n }, analysis: R.me };
+    if (path.startsWith("/people/2222")) return { person: { ...Q, birthday: R.cu.birthday, main_n: R.cu.main.n }, analysis: R.cu };
+    if (path.startsWith("/people/")) return opt.method ? {} : { person: { ...P, birthday: R.ot.birthday, main_n: R.ot.main.n }, analysis: R.ot };
+  }
   if (path.startsWith("/analyze")) return { analysis: A };
-  if (path.startsWith("/people/1111")) return { person: S, analysis: Bme };
+  if (path.startsWith("/people/1111")) return { person: S, analysis: { ...Bme, seller: A.seller } };
   if (path.startsWith("/people/2222")) return { person: Q, analysis: A };
   if (path.startsWith("/people/")) return opt.method ? {} : { person: P, analysis: A };
   if (path.startsWith("/people")) return opt.method === "POST" ? { person: P } : { people: [P, S, Q] };
@@ -562,7 +607,8 @@ function devApi(path, opt) {
 
 // ── 啟動 ────────────────────────────────────────
 (async () => {
-  if (CFG.DEV) {   // 本機看版面用：#dev:more 直接開某段落
+  if (CFG.DEV) {   // 本機看版面用：#dev:more 直接開某段落；?real 讀本機 dev_real.json（不進 repo）
+    if (location.search.includes("real")) { try { window.DEV_REAL = await (await fetch("dev_real.json")).json(); } catch {} }
     const h = location.hash.replace("#dev:", "");
     if (["chart", "deal", "main", "codes", "more", "notes"].includes(h)) {
       await viewPerson("00000000-0000-4000-8000-000000000000");
