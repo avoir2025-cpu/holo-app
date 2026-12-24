@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "3.9"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -79,12 +79,13 @@ async function viewHome(q = "") {
         `<button type="button" aria-pressed="${c === curCat}" onclick="setCat('${c}')">${c || "全部"}</button>`).join("")}</div>
     </search>
     <div class="card mist" style="margin-top:14px">
-      <h2>快速排盤 <small>輸入西元國曆生日・不會存進名單</small></h2>
+      <h2>快速排盤 <small>不會存進名單</small></h2>
       <form class="row-form" onsubmit="event.preventDefault();quickAnalyze()" style="display:flex;gap:8px">
-        <label for="qbd" hidden>生日（西元國曆）</label>
-        <input id="qbd" name="birthday" type="date" required style="flex:1;background:var(--sheet)">
+        <label for="qbd" hidden>生日（國曆）</label>
+        <input id="qbd" name="birthday" type="date" required aria-describedby="qbd_h" style="flex:1;background:var(--sheet)">
         <button class="btn" type="submit">排盤</button>
       </form>
+      <p class="muted" id="qbd_h" style="margin-top:8px">請輸入實際出生的國曆生日；只知道農曆的，先換成國曆</p>
     </div>
     <div class="listhead"><h2>我的名單</h2><span class="muted" id="count"></span></div>
     <div id="list"><div class="skel"></div><div class="skel"></div></div>`;
@@ -123,8 +124,9 @@ function personForm(id, p, submitLabel) {
   return `<form class="card" onsubmit="event.preventDefault();${id}" novalidate>
       <div class="field"><label for="f_name">姓名</label>
         <input id="f_name" name="name" required autocomplete="off" enterkeyhint="next" value="${esc(p?.name || "")}"></div>
-      <div class="field"><label for="f_bd">生日（西元國曆）</label>
-        <input id="f_bd" name="birthday" type="date" required value="${esc(p?.birthday || "")}"></div>
+      <div class="field"><label for="f_bd">生日（國曆）</label>
+        <input id="f_bd" name="birthday" type="date" required aria-describedby="f_bd_h" value="${esc(p?.birthday || "")}">
+        <span class="muted" id="f_bd_h">請輸入實際出生的國曆生日；只知道農曆的，先換成國曆</span></div>
       ${p ? "" : `<div class="field"><label for="f_cat">分類</label>
         <select id="f_cat" name="cat"><option value="">未分類</option>${CATS.map((c) => `<option>${c}</option>`).join("")}</select></div>`}
       <button class="btn" type="submit" style="width:100%">${submitLabel}</button>
@@ -267,6 +269,7 @@ function renderAnalysis(person, a) {
         <div class="fix"><span class="lab">${ICON.yes} ${a.seller.more.block ? "突破方法" : "也可以這樣突破"}</span><p>${esc(a.seller.more.fix)}</p></div>
       </div>` : ""}
       ${a.seller.practice ? `<div class="callout" style="margin-top:12px"><span class="lab">怎麼練</span>${esc(a.seller.practice)}</div>` : ""}
+      ${a.moneyWay ? `<h3>你的賺錢方式</h3><p>${esc(a.moneyWay)}</p>` : ""}
       ${a.seller.note ? `<p class="muted" style="margin-top:10px">${esc(a.seller.note)}</p>` : ""}
     </section>` : ""}
 
@@ -320,6 +323,7 @@ function moreSection(a) {
           : `<span class="nums">${cb.nums.length ? `<span aria-label="${cb.nums.join("、")} 號">${cb.nums.map(mini).join("")}</span>` : ""}${cb.missing ? `<span class="off" aria-label="內圈沒有 ${cb.missing.join("、")} 號">${cb.missing.map(mini).join("")}</span>` : ""}</span>`}
         <span class="tx">${cb.label ? `<b>${esc(cb.label)}</b>` : cb.missing ? `<b>內圈沒有 ${cb.missing.join("、")}</b>` : ""}${esc(cb.text)}</span></li>`).join("")}</ul>` : ""}
     ${hm.length ? `<h3>有無判讀 <small>內圈有沒有這個號碼</small></h3>
+      ${a.haveMissingNote ? `<p class="muted" style="margin:-2px 0 10px">${esc(a.haveMissingNote)}</p>` : ""}
       <div class="hm">
         ${has.length ? `<div><span class="lab">${ICON.yes} 有</span>${has.map((h) => `<div class="hmi">${mini(h.n)}<span>${esc(h.text)}</span></div>`).join("")}</div>` : ""}
         ${miss.length ? `<div class="miss"><span class="lab">${ICON.no} 沒有</span>${miss.map((h) => `<div class="hmi">${mini(h.n)}<span>${h.kind === "none" ? `<b>內外都沒有</b>｜` : h.kind === "outer_only" ? `<b>內沒外有</b>｜` : ""}${esc(h.text)}</span></div>`).join("")}</div>` : ""}
@@ -503,7 +507,8 @@ function renderCompare(meR, otR) {
       ${cn.restrain ? `<p class="muted" style="margin:-2px 0 8px">${esc(cn.restrain)}</p>` : ""}${chips(me.main.low, "hate")}
       <p class="muted" style="margin-top:8px">你的低能量撞上他討厭的事，單就容易掉。</p>
       ${me.seller ? `<button class="btn sm quiet" type="button" style="margin-top:14px" onclick="viewPerson('${meR.person.id}', 's-sell')">看我成交上的卡點</button>` : ""}
-    </section>`;
+    </section>
+    ${cn.footer ? `<p class="muted" style="text-align:center;margin:4px 16px 0">${esc(cn.footer)}</p>` : ""}`;
   top0();
 }
 async function delPerson(id, el) {
@@ -599,7 +604,8 @@ function devApi(path, opt) {
     outerOnlyNote: { nums: [3,4,5], meaning: "示意說明", gifts: ["3＝示意","4＝示意","5＝示意"] },
     flowYear: { year: 2027, period: "2026/10–2027/9", env: "292", n: 9, nextN: 1, note: "示意流年通則說明，長度跟正式一句話差不多，看換行的樣子。", meaning: "示意流年說明：大約一句話的長度，看換行的樣子", newTip: "示意本來沒有的提示", envNote: "示意大環境說明。" },
     tempo: { kind: "slow", text: "示意節奏：慢。", mismatch: "示意節奏不同提醒。" }, close: "示意成交時一句",
-    seller: { block: "示意業務卡點", fix: "示意突破方法", note: "示意總原則。" },
+    seller: { block: "示意業務卡點", fix: "示意突破方法", note: "示意總原則。" }, moneyWay: "示意賺錢方式一句話",
+    haveMissingNote: "示意有無總提醒，一句話的長度。", compareNotes: { intro: "示意蓋牌", restrain: "示意收斂", footer: "示意頁尾小字" },
     commOrder: "示意溝通順序：先甲、再乙、最後丙",
     codesMeta: { readingNote: "示意讀法", stageNote: "示意運勢說明" },
     codes: ["IJM","KLN","MNO","IMX","JMW","XWS","NOQ","MOP","QPR","KNV","LNU","VUT"].map((key, i) => ({ key,
