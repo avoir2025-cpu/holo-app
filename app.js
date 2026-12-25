@@ -1,4 +1,4 @@
-const APP_VERSION = "4.0"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "4.1"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -357,16 +357,18 @@ function codesSection(a) {
   const arrow = `<span class="arr" aria-hidden="true">→</span>`;
   const triple = (cd) => `<div class="steps3">${cd.steps.map((st, i) => `${i ? arrow : ""}<div class="st"><span class="lab">${esc(st.step)}</span><span class="num">${st.n}</span><span class="g">${esc(st.gift)}</span></div>`).join("")}</div>`;
   const named = cs.filter((c) => c.name), rest = cs.filter((c) => !c.name);
+  // v13.1：老師叫過名字的組合（label 沒有時只放讀法）
+  const tname = (cd) => cd.teacherName ? `<p class="cn-name">${cd.teacherName.label ? `<b>老師叫這組「${esc(cd.teacherName.label)}」</b>` : `<b>老師的讀法</b>`}${esc(cd.teacherName.text)}</p>` : "";
   return `<section class="card" id="s-codes" aria-labelledby="h-codes">
     <h2 id="h-codes">聯合碼 <small>${esc(a.codesMeta?.readingNote || "")}</small></h2>
     ${named.map((cd) => `<div class="code${cd.current ? " cur" : ""}">
       <div class="ch"><b>${esc(cd.name)}</b>${cd.alias ? `<span class="muted">（${esc(cd.alias)}）</span>` : ""}
         ${cd.current ? `<span class="chip like">目前走這組</span>` : ""}<span class="key">${esc(cd.key)}</span></div>
       ${cd.look ? `<p class="muted">${esc(cd.look)}</p>` : ""}
-      ${triple(cd)}${cd.totalNote ? `<p class="muted tn">${esc(cd.totalNote)}</p>` : ""}</div>`).join("")}
+      ${triple(cd)}${tname(cd)}${cd.totalNote ? `<p class="muted tn">${esc(cd.totalNote)}</p>` : ""}</div>`).join("")}
     ${a.codesMeta?.stageNote ? `<p class="muted" style="margin-top:10px">${esc(a.codesMeta.stageNote)}</p>` : ""}
     ${rest.length ? `<details class="more"><summary>其他 ${rest.length} 組</summary>
-      ${rest.map((cd) => `<div class="line"><span class="muted">${esc(cd.zoneLabel)}　</span>${cd.steps.map((st) => `<span class="num">${st.n}</span>${esc(st.gift)}`).join(" → ")}</div>`).join("")}
+      ${rest.map((cd) => `<div class="line"><span class="muted">${esc(cd.zoneLabel)}　</span>${cd.steps.map((st) => `<span class="num">${st.n}</span>${esc(st.gift)}`).join(" → ")}${cd.teacherName ? `<div class="cn-name sm">${cd.teacherName.label ? `<b>「${esc(cd.teacherName.label)}」</b>` : ""}${esc(cd.teacherName.text)}</div>` : ""}</div>`).join("")}
     </details>` : ""}
   </section>`;
 }
