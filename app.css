@@ -334,3 +334,7 @@ footer .ver{margin-top:6px;font-size:.72rem;color:var(--ink-4);letter-spacing:.0
 .howto{margin-top:8px;padding:8px 10px;border-left:2px solid var(--celadon);background:color-mix(in srgb,var(--celadon) 7%,transparent);border-radius:0 6px 6px 0;font-size:.9rem;line-height:1.6}
 .howto .lab{display:block;margin-bottom:2px}
 .combos .nums>span{display:flex;gap:3px}
+/* v4.0：長清單收合、建議句第一句加粗 */
+details.more.fold{margin-top:8px;border-top:0;padding-top:0}
+details.more.fold > ul{margin-top:8px}
+.howto .lead1{display:block;color:var(--ink);margin-bottom:2px}

@@ -1,4 +1,4 @@
-const APP_VERSION = "3.9"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "4.0"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -278,7 +278,8 @@ function renderAnalysis(person, a) {
       <dl class="kv"><dt>天賦</dt><dd>${esc(m.talent)}</dd><dt>個性</dt><dd>${esc(m.persona)}</dd><dt>自我期望</dt><dd><b>${esc(m.expect)}</b></dd></dl>
       <h3>高能量</h3>${chips(m.high, "like")}
       <h3>低能量</h3>${chips(m.low, "hate")}
-      ${(m.depth || []).length ? `<h3>重點摘要</h3><ul class="digest">${m.depth.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>` : ""}
+      ${(m.depth || []).length ? `<h3>重點摘要</h3>${fold(m.depth.map((li) => `<li>${esc(li)}</li>`), 4, "digest")}
+        ${m.depthNote ? `<p class="muted" style="margin-top:8px">${esc(m.depthNote)}</p>` : ""}` : ""}
     </section>
 
     ${codesSection(a)}
@@ -305,6 +306,17 @@ function renderAnalysis(person, a) {
 
 // 組合與細節：組合特質／有無判讀／內在驅力（動機·能量·潛意識）／內圈 5% 位
 // 外圈三階段已在「聯合碼」的運勢碼呈現，這裡不重複
+// 長清單只露前 n 條，其餘收進「再看 N 條」；剩 1 條時直接全部顯示
+function fold(items, n, cls, word = "再看") {
+  if (items.length <= n + 1) return `<ul class="${cls}">${items.join("")}</ul>`;
+  return `<ul class="${cls}">${items.slice(0, n).join("")}</ul>
+    <details class="more fold"><summary>${word} ${items.length - n} 條</summary><ul class="${cls}">${items.slice(n).join("")}</ul></details>`;
+}
+// 建議句：第一句是重點，單獨一行加粗
+function lead(t) {
+  const i = t.indexOf("。");
+  return i > 0 && i < 26 && i < t.length - 1 ? `<b class="lead1">${esc(t.slice(0, i + 1))}</b>${esc(t.slice(i + 1))}` : esc(t);
+}
 function moreSection(a) {
   const deep = (a.deep || []).filter((d) => !/^外圈/.test(d.title));
   const drives = deep.filter((d) => /^(動機|能量|潛意識)/.test(d.title));
@@ -318,10 +330,10 @@ function moreSection(a) {
   return `<section class="card" id="s-more" aria-labelledby="h-more">
     <h2 id="h-more">組合與細節</h2>
     ${combos.length ? `<h3 class="first">組合特質 <small>內圈的號碼搭配</small></h3>
-      <ul class="combos">${combos.map((cb) => `<li>
+      ${fold(combos.map((cb) => `<li>
         ${cb.pattern ? `<span class="nums pat">盤型</span>`
           : `<span class="nums">${cb.nums.length ? `<span aria-label="${cb.nums.join("、")} 號">${cb.nums.map(mini).join("")}</span>` : ""}${cb.missing ? `<span class="off" aria-label="內圈沒有 ${cb.missing.join("、")} 號">${cb.missing.map(mini).join("")}</span>` : ""}</span>`}
-        <span class="tx">${cb.label ? `<b>${esc(cb.label)}</b>` : cb.missing ? `<b>內圈沒有 ${cb.missing.join("、")}</b>` : ""}${esc(cb.text)}</span></li>`).join("")}</ul>` : ""}
+        <span class="tx">${cb.label ? `<b>${esc(cb.label)}</b>` : cb.missing ? `<b>內圈沒有 ${cb.missing.join("、")}</b>` : ""}${esc(cb.text)}</span></li>`), 5, "combos")}` : ""}
     ${hm.length ? `<h3>有無判讀 <small>內圈有沒有這個號碼</small></h3>
       ${a.haveMissingNote ? `<p class="muted" style="margin:-2px 0 10px">${esc(a.haveMissingNote)}</p>` : ""}
       <div class="hm">
@@ -471,7 +483,7 @@ function renderCompare(meR, otR) {
           <div class="pt"><span class="num">${ot.icebreaker.n}</span><b>${esc(ot.icebreaker.gift)}</b></div>
           ${ot.icebreaker.tip ? `<p class="muted">${esc(ot.icebreaker.tip)}</p>` : ""}
           ${ot.icebreaker.high ? chips(ot.icebreaker.high, "like") : ""}
-          ${ot.emotion ? `<p class="howto"><span class="lab">他的情緒怎麼接</span>${esc(ot.emotion)}</p>` : ""}</div></li>
+          ${ot.emotion ? `<p class="howto"><span class="lab">他的情緒怎麼接</span>${lead(ot.emotion)}</p>` : ""}</div></li>
         <li class="warn"><span class="pn">2</span><div>
           <span class="lab">卡點｜內在碼</span>
           <div class="pt"><span class="num">${ot.innerCode.n}</span><b>${esc(ot.innerCode.gift)}</b></div>
@@ -480,7 +492,7 @@ function renderCompare(meR, otR) {
         <li><span class="pn">3</span><div>
           <span class="lab">主軸｜主性格 ${ot.main.n} 號・${esc(ot.doctrine.label)}</span>
           <div class="pt"><b>${esc(ot.doctrine.talk)}</b>｜${esc(ot.doctrine.money)}</div>
-          ${ot.approach ? `<p class="howto"><span class="lab">${ot.main.n} 號怎麼接</span>${esc(ot.approach)}</p>` : ""}
+          ${ot.approach ? `<p class="howto"><span class="lab">${ot.main.n} 號怎麼接</span>${lead(ot.approach)}</p>` : ""}
           ${ot.buy ? `<p class="muted">${esc(ot.buy)}</p>` : ""}
           ${ot.visionaryTimeline ? `<p class="muted">${esc(ot.visionaryTimeline)}</p>` : ""}</div></li>
         ${ot.persuasion ? `<li><span class="pn">4</span><div>
@@ -502,7 +514,7 @@ function renderCompare(meR, otR) {
 
     <section class="card">
       <h2>你們之間要留意</h2>
-      ${tips.length ? `<ul class="tips">${tips.join("")}</ul>` : ""}
+      ${tips.length ? fold(tips, 5, "tips", "還有") : ""}
       <h3${tips.length ? "" : ` style="margin-top:0"`}>在他面前收斂</h3>
       ${cn.restrain ? `<p class="muted" style="margin:-2px 0 8px">${esc(cn.restrain)}</p>` : ""}${chips(me.main.low, "hate")}
       <p class="muted" style="margin-top:8px">你的低能量撞上他討厭的事，單就容易掉。</p>
@@ -569,6 +581,7 @@ function viewAbout(anchor) {
       <section class="card mist">
         <h2>使用提醒</h2>
         <p>排盤結果是溝通時的參考，不是對一個人的定論。實際相處的觀察，請記在複盤筆記裡，以你看到的為準。</p>
+        <p style="margin-top:10px">號碼用來了解性格傾向；身心狀況請找專業醫師。</p>
         <p class="muted" style="margin-top:10px">內容整理自上課筆記，供個人學習與溝通參考，不代表原課程或任何機構的官方說法。</p>
       </section>
     </article>`;
