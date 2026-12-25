@@ -1,4 +1,4 @@
-const APP_VERSION = "4.3"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "4.4"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -248,7 +248,7 @@ function renderAnalysis(person, a) {
           <div><span class="num">${a.icebreaker.n}</span>${esc(a.icebreaker.gift)}｜${esc(a.icebreaker.talent)}</div>
           ${a.icebreaker.tip ? `<div class="muted" style="margin-top:4px">${esc(a.icebreaker.tip)}</div>` : ""}
           ${a.icebreaker.high ? `<div style="margin-top:6px">${chips(a.icebreaker.high, "like")}</div>` : ""}</div>
-        <div><span class="lab">${esc(a.innerCode.note || "右星位 10%")}</span>
+        <div><span class="lab">${esc(a.innerCode.note || "右星位／內在碼 10%｜卡點")}</span>
           <div><span class="num">${a.innerCode.n}</span>${esc(a.innerCode.gift)}｜${esc(a.innerCode.talent || "")}</div>
           ${a.innerCode.expect ? `<div class="muted" style="margin-top:4px">期望「${esc(a.innerCode.expect)}」</div>` : ""}
           ${a.innerCode.innerTip ? `<div class="muted" style="margin-top:4px">${esc(a.innerCode.innerTip)}</div>` : ""}
@@ -287,7 +287,7 @@ function renderAnalysis(person, a) {
     ${moreSection(a)}
 
     ${person ? `<section class="card" id="s-notes" aria-labelledby="h-notes">
-      <h2 id="h-notes">複盤筆記 <small>每次談完記一筆，越用越準</small></h2>
+      <h2 id="h-notes">複盤筆記 <small>每次談完記一筆，下次就知道怎麼跟他談</small></h2>
       <div>${(person.notes || []).map((n) => `<div class="note">${n.verdict ? `<span class="verdict ${n.verdict === "準" ? "ok" : n.verdict === "不準" ? "no" : ""}">${esc(n.verdict)}</span>` : ""}${esc(n.text)}<div class="d">${esc(n.ts.slice(0, 10))}</div></div>`).join("") || `<p class="muted">還沒有筆記。</p>`}</div>
       <div class="divider"></div>
       <div class="field"><label for="newnote">這次聊完的觀察</label>
@@ -298,7 +298,7 @@ function renderAnalysis(person, a) {
       </div>
       <div style="display:flex;gap:8px;margin-top:14px;justify-content:space-between">
         <button class="btn" type="button" onclick="addNote('${person.id}', this)">儲存筆記</button>
-        <button class="btn sm danger" type="button" onclick="delPerson('${person.id}', this)">刪除此人</button>
+        <button class="btn sm danger" type="button" onclick="delPerson('${person.id}', this)">刪除這位</button>
       </div>
     </section>` : ""}`;
   top0();
@@ -338,7 +338,7 @@ function moreSection(a) {
       ${a.haveMissingNote ? `<p class="muted" style="margin:-2px 0 10px">${esc(a.haveMissingNote)}</p>` : ""}
       <div class="hm">
         ${has.length ? `<div><span class="lab">${ICON.yes} 有</span>${has.map((h) => `<div class="hmi">${mini(h.n)}<span>${esc(h.text)}</span></div>`).join("")}</div>` : ""}
-        ${miss.length ? `<div class="miss"><span class="lab">${ICON.no} 沒有</span>${miss.map((h) => `<div class="hmi">${mini(h.n)}<span>${h.kind === "none" ? `<b>內外都沒有</b>｜` : h.kind === "outer_only" ? `<b>內沒外有</b>｜` : ""}${esc(h.text)}</span></div>`).join("")}</div>` : ""}
+        ${miss.length ? `<div class="miss"><span class="lab">${ICON.no} 沒有</span>${miss.map((h) => `<div class="hmi">${mini(h.n)}<span>${h.kind === "none" ? `<b>內外皆無</b>｜` : h.kind === "outer_only" ? `<b>內沒外有</b>｜` : ""}${esc(h.text)}</span></div>`).join("")}</div>` : ""}
       </div>` : ""}
     ${drives.length ? `<h3>內在驅力</h3>
       <div class="drives">${drives.map((d) => { const [name, how] = split(d.title); return `<div class="drive">
@@ -459,7 +459,7 @@ function renderCompare(meR, otR) {
     ot.tempo && me.tempo && me.tempo.kind !== ot.tempo.kind ? `<li><b>節奏不一樣</b>你${tempoWord(me.tempo)}、他${tempoWord(ot.tempo)}。${esc(ot.tempo.text.replace(/^節奏[^：]*：/, ""))}</li>` : "",
     ...pairs,
     ot.compareNotes?.born2000 ? `<li><b>2000 年以後出生</b>${esc(ot.compareNotes.born2000.replace(/^他是 2000 年以後出生的：/, ""))}</li>` : "",
-    !sameDoc ? `<li><b>主義不一樣</b>你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），他是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）。別用你自己習慣被打動的方式去談他。</li>` : "",
+    !sameDoc ? `<li><b>主義不一樣</b>你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），他是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）。能打動你的說法，不一定打得動他。</li>` : "",
   ].filter(Boolean);
   setBar("溝通建議", backBtn(`viewPerson('${otR.person.id}')`));
   app.innerHTML = `
@@ -511,7 +511,7 @@ function renderCompare(meR, otR) {
         <div class="do"><span class="lab">${ICON.yes} 他喜歡</span><ul>${(ot.main.comm.like || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div class="dont"><span class="lab">${ICON.no} 他討厭</span><ul>${(ot.main.comm.hate || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
       </div>
-      ${(ot.haveMissing || []).length ? `<h3>應對要點</h3>${ot.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : h.kind === "none" ? "內外都沒有" : h.kind === "outer_only" ? "內沒外有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
+      ${(ot.haveMissing || []).length ? `<h3>應對要點</h3>${ot.haveMissing.map((h) => `<div class="line"><b>${h.has ? "有" : h.kind === "none" ? "內外皆無" : h.kind === "outer_only" ? "內沒外有" : "沒有"} ${h.n}</b>｜${esc(h.text)}</div>`).join("")}` : ""}
     </section>
 
     <section class="card">
@@ -519,7 +519,7 @@ function renderCompare(meR, otR) {
       ${tips.length ? fold(tips, 5, "tips", "還有") : ""}
       <h3${tips.length ? "" : ` style="margin-top:0"`}>在他面前收斂</h3>
       ${cn.restrain ? `<p class="muted" style="margin:-2px 0 8px">${esc(cn.restrain)}</p>` : ""}${chips(me.main.low, "hate")}
-      <p class="muted" style="margin-top:8px">你的低能量撞上他討厭的事，單就容易掉。</p>
+      <p class="muted" style="margin-top:8px">你低能量時的樣子剛好是他討厭的，單就容易掉。</p>
       ${me.seller ? `<button class="btn sm quiet" type="button" style="margin-top:14px" onclick="viewPerson('${meR.person.id}', 's-sell')">看我成交上的卡點</button>` : ""}
     </section>
     ${cn.footer ? `<p class="muted" style="text-align:center;margin:4px 16px 0">${esc(cn.footer)}</p>` : ""}`;
@@ -528,7 +528,7 @@ function renderCompare(meR, otR) {
 async function delPerson(id, el) {
   if (el && !el.classList.contains("armed")) {  // 按兩次確認（LINE 內建瀏覽器可能擋 confirm 彈窗）
     el.classList.add("armed"); el.textContent = "再按一次確認刪除";
-    setTimeout(() => { el.classList.remove("armed"); el.textContent = "刪除此人"; }, 3000);
+    setTimeout(() => { el.classList.remove("armed"); el.textContent = "刪除這位"; }, 3000);
     return;
   }
   try { await api("/people/" + id, { method: "DELETE" }); toast("已刪除"); viewHome(); }
@@ -549,7 +549,7 @@ function viewAbout(anchor) {
       <section class="card">
         <h2>怎麼用</h2>
         <ol class="steps">
-          <li><div><b>建檔</b><div class="muted">填姓名、生日，選個分類（潛客、客戶、夥伴…）。只想看一下，用首頁的「快速排盤」，不會存檔。</div></div></li>
+          <li><div><b>建檔</b><div class="muted">填姓名、生日，選個分類（潛客、客戶、夥伴…）。只想看一下，用首頁的「快速排盤」，不會存進名單。</div></div></li>
           <li><div><b>見面前看重點</b><div class="muted">「溝通成交」區塊整理了溝通風格、說服路線、他喜歡與討厭的事、破冰點與卡點。</div></div></li>
           <li><div><b>先替自己建檔，分類選「本人」</b><div class="muted">之後在任何人的頁面按「溝通建議」，就會列出談的順序、你們之間要留意的地方；你自己頁面也會多一塊「成交上的卡點」。</div></div></li>
           <li><div><b>談完記一筆複盤</b><div class="muted">記下哪裡準、哪裡不準，下次見面前一起看。</div></div></li>
@@ -561,10 +561,10 @@ function viewAbout(anchor) {
         <p class="muted">內圈七個位置的影響力不同：</p>
         <div class="weights"><div><b>60%</b><span class="muted">主性格</span></div><div><b>各 10%</b><span class="muted">左右星位</span></div><div><b>各 5%</b><span class="muted">其餘四位</span></div></div>
         <dl class="kv" style="margin-top:14px">
-          <dt>左星位</dt><dd>破冰切入點</dd>
-          <dt>右星位</dt><dd>卡點：談不動時多半卡在這</dd>
-          <dt>多</dt><dd>出現量 10% 以上，特質明顯</dd>
-          <dt>剛好</dt><dd>出現量 5%，適中</dd>
+          <dt>左星位（入口碼）</dt><dd>破冰切入點</dd>
+          <dt>右星位（內在碼）</dt><dd>卡點：談不動時多半卡在這</dd>
+          <dt>多</dt><dd>內圈權重加起來 10% 以上，特質明顯</dd>
+          <dt>剛好</dt><dd>加起來 5%，適中</dd>
           <dt>內沒外有</dt><dd>先天沒有、後天練出來，多半表現在工作與對外</dd>
           <dt>內外皆無</dt><dd>真正缺少的特質</dd>
         </dl>
@@ -606,13 +606,13 @@ function devApi(path, opt) {
     combos: [{ nums: [], pattern: true, label: "示意盤型", text: "示意盤型說明" }, { nums: [], missing: [2,7,9], text: "示意都沒有的組合" }, { nums: [1,3,5,8], label: "示意組", text: "示意組合說明比較長一點，看換行的樣子" }, { nums: [1,6,8], label: null, text: "示意組合" }, { nums: [1,8], text: "示意組合二" }],
     haveMissing: [{ n: 2, has: false, text: "示意沒2" }, { n: 3, has: false, text: "示意沒3" }, { n: 6, has: true, text: "示意有6，說明長一點" }],
     icebreaker: { n: 6, gift: "示意", talent: "示意能力", high: ["示意高1","示意高2"], note: "左星位／入口碼 10%｜破冰切入", tip: "示意入口碼提醒" },
-    innerCode: { n: 8, gift: "示意", talent: "示意能力", expect: "示意期望", note: "右星位 10%｜卡點", tip: "示意卡點原則" },
+    innerCode: { n: 8, gift: "示意", talent: "示意能力", expect: "示意期望", note: "右星位／內在碼 10%｜卡點", tip: "示意卡點原則" },
     motivation: [6,1], energy: [1,8], subconscious: [6,8,7],
     presenceMeaning: { many: "示意明顯", just: "示意適中", outer_only: "示意外有", none: "示意缺" },
     deep: [
       { title: "內圈 5% 位", note: "示意說明", nums: [{tag:"下排",n:1,gift:"示意",talent:"示意能力"},{tag:"中排",n:7,gift:"示意",talent:"示意能力"}] },
-      { title: "動機（起心動念）＝下排左二碼", nums: [{n:6,gift:"示意",talent:"示意能力"},{n:1,gift:"示意",talent:"示意能力"}] },
-      { title: "能量＝下排右二碼", nums: [{n:1,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"}] },
+      { title: "動機（起心動念）＝下排左邊兩碼", nums: [{n:6,gift:"示意",talent:"示意能力"},{n:1,gift:"示意",talent:"示意能力"}] },
+      { title: "能量＝下排右邊兩碼", nums: [{n:1,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"}] },
       { title: "潛意識＝兩星位＋主性格", nums: [{n:6,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{n:7,gift:"示意",talent:"示意能力"}] },
       { title: "外圈 21–40 歲｜工作·人際", note: "示意外圈說明", nums: [{n:4,gift:"示意",talent:"示意能力"},{n:8,gift:"示意",talent:"示意能力"},{tag:"總",n:3,gift:"示意",talent:"示意能力"}] },
     ],
@@ -664,5 +664,5 @@ function devApi(path, opt) {
     if (!liff.isLoggedIn()) { liff.login(); return; }
     idToken = liff.getIDToken();
     viewHome();
-  } catch (e) { app.innerHTML = `<div class="err" role="alert">LINE 登入初始化失敗：${esc(e.message)}</div>`; }
+  } catch (e) { app.innerHTML = `<div class="err" role="alert">LINE 登入沒成功，請關掉頁面，從 LINE 重新打開。<small style="display:block;margin-top:6px;opacity:.7">${esc(e.message)}</small></div>`; }
 })();
