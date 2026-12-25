@@ -1,10 +1,10 @@
-const APP_VERSION = "4.2"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "4.3"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
   <div class="appbar-in">
     <button class="brand" type="button" onclick="viewHome()" aria-label="回到名單">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="var(--celadon-mist)" stroke="var(--celadon)" stroke-opacity=".45"/><path d="M8 15.5 16 8l8 7.5M10 15v8.5h12V15" fill="none" stroke="var(--celadon)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="18.5" r="2.2" fill="var(--celadon)"/></svg>
+      <svg width="30" height="30" viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4F8B7A"/><stop offset="1" stop-color="#264C42"/></linearGradient></defs><rect width="180" height="180" rx="44" fill="url(#hg)"/><path d="M36 92 90 44l54 48" fill="none" stroke="#F5F3EC" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g fill="#F5F3EC"><rect x="64" y="84" width="52" height="52" rx="13"/><circle cx="90" cy="44" r="13"/><circle cx="36" cy="92" r="13"/><circle cx="144" cy="92" r="13"/></g></svg>
       <span style="min-width:0;display:flex;flex-direction:column;line-height:1.25"><b>全息圖速查</b><span class="crumb" id="crumb">名單</span></span>
     </button>
     <span id="barAct"></span>
