@@ -1,4 +1,4 @@
-const APP_VERSION = "4.1"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "4.2"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -17,8 +17,8 @@ document.body.insertAdjacentHTML("afterbegin", `
     <button type="button" onclick="viewAbout('privacy')">資料與隱私</button>
     <a href="https://line.me/R/ti/p/%40281jgtlb" target="_blank" rel="noopener">聯絡我們</a>
   </nav>
-  <div class="by">設計與開發 <b>采能 Cainergy</b></div>
-  <div style="margin-top:4px">© 2026 采能 Cainergy</div>
+  <div class="by"><span>設計與開發</span><img class="logo" src="logo-cainergy.svg" alt="采能 Cainergy" width="74" height="22"></div>
+  <div class="copy">© 2026 采能 Cainergy</div>
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 `);

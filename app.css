@@ -23,19 +23,9 @@
   --r-sm:8px; --r-md:14px; --r-lg:20px;
   --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
   --sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
-  color-scheme:light dark;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --paper:#111816; --sheet:#172120; --sheet-raise:#1D2927; --well:#0D1312;
-    --ink:#E4EBE8; --ink-2:#B9C5C1; --ink-3:#8E9B97; --ink-4:#66726F;
-    --rule:rgba(228,235,232,.10); --rule-soft:rgba(228,235,232,.06); --rule-strong:rgba(228,235,232,.22);
-    --control-edge:rgba(228,235,232,.36);
-    --celadon:#86BFAE; --celadon-deep:#A6D3C5; --celadon-wash:#1F3530; --celadon-mist:#1A2A27; --on-celadon:#0E1A17;
-    --like:#8CC6A6; --like-wash:#1B302A; --hate:#E59A8C; --hate-wash:#3A2420;
-    --shadow:none;
-  }
-}
+/* v4.2 統一淺色：user 12/25 不要深色版 */
 @media (forced-colors: active){
   .seal,.chip,.btn,.cell{border:1px solid CanvasText}
 }
@@ -208,8 +198,7 @@ footer{width:100%;max-width:600px;margin:20px auto 0;padding:22px 16px calc(24px
 footer nav{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-bottom:10px}
 footer nav button,footer nav a{background:none;border:0;font:inherit;color:var(--ink-2);cursor:pointer;text-decoration:none;padding:4px 0}
 footer nav button:hover,footer nav a:hover{color:var(--celadon)}
-footer .by{display:inline-flex;align-items:center;gap:6px;letter-spacing:.04em}
-footer .by b{font-family:var(--serif);color:var(--ink-2);font-weight:700;letter-spacing:.08em}
+footer .by{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px;font-size:.7rem;letter-spacing:.18em;color:var(--ink-4)}
 
 /* ── 提示 ─────────────────────────────────────── */
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));translate:-50% 0;z-index:30;max-width:calc(100% - 32px);
@@ -343,3 +332,6 @@ details.more.fold > ul{margin-top:8px}
 .cn-name b{display:block;color:var(--ink);margin-bottom:2px}
 .cn-name.sm{margin:4px 0 6px;padding:4px 10px;font-size:.86em}
 .cn-name.sm b{display:inline;margin:0 4px 0 0}
+/* v4.2 頁尾采能橫式 logo */
+footer .by .logo{display:block;height:22px;width:auto}
+footer .copy{margin-top:12px;font-size:.72rem;color:var(--ink-4);letter-spacing:.04em}
