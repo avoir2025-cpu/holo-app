@@ -335,3 +335,8 @@ details.more.fold > ul{margin-top:8px}
 /* v4.2 頁尾采能橫式 logo */
 footer .by .logo{display:block;height:22px;width:auto}
 footer .copy{margin-top:12px;font-size:.72rem;color:var(--ink-4);letter-spacing:.04em}
+
+/* v4.5 複製給夥伴：自動複製失敗時放出來的文字框 */
+textarea.brief{margin-top:10px;font-size:.88rem;line-height:1.55;white-space:pre-wrap}
+.actions .act2{flex-basis:100%;display:flex;gap:8px}
+.actions .act2 .btn{flex:1}

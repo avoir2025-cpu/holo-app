@@ -1,4 +1,4 @@
-const APP_VERSION = "4.4"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "4.5"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -184,6 +184,7 @@ async function viewPerson(id, anchor) {
 
 function renderAnalysis(person, a) {
   window.curPerson = person;
+  window.curBrief = person ? { name: person.name, a } : null;
   const c = a.chart, m = a.main, d = a.doctrine;
   const catOf = person ? (person.tags || []).find((t) => CATS.includes(t)) || "" : "";
   const isSelf = person && (person.tags || []).includes("本人");
@@ -212,7 +213,7 @@ function renderAnalysis(person, a) {
         </select>
         <span style="flex:1"></span>
         <button class="btn sm quiet" type="button" onclick="viewEdit()">編輯</button>
-        ${isSelf ? "" : `<button class="btn sm" type="button" onclick="goCompare()">溝通建議</button>`}
+        ${isSelf ? "" : `<div class="act2"><button class="btn sm" type="button" onclick="goCompare()">溝通建議</button><button class="btn sm quiet" type="button" onclick="copyBrief(this)">複製給夥伴</button></div>`}
       </div>` : `<p class="muted" style="margin-top:12px">這是快速排盤，不會存進名單。要留下來，請用「建檔」。</p>`}
     </section>
 
@@ -461,6 +462,7 @@ function renderCompare(meR, otR) {
     ot.compareNotes?.born2000 ? `<li><b>2000 年以後出生</b>${esc(ot.compareNotes.born2000.replace(/^他是 2000 年以後出生的：/, ""))}</li>` : "",
     !sameDoc ? `<li><b>主義不一樣</b>你是${esc(me.doctrine.label)}（${esc(me.doctrine.talk)}），他是${esc(ot.doctrine.label)}（${esc(ot.doctrine.talk)}）。能打動你的說法，不一定打得動他。</li>` : "",
   ].filter(Boolean);
+  window.curBrief = { name: otR.person.name, a: ot };
   setBar("溝通建議", backBtn(`viewPerson('${otR.person.id}')`));
   app.innerHTML = `
     <section class="card duo">
@@ -475,6 +477,7 @@ function renderCompare(meR, otR) {
         <span class="chip tag${sameDoc ? "" : " diff"}">主義${sameDoc ? "相同" : "不同"}</span>
         ${ot.tempo ? `<span class="chip tag${me.tempo && me.tempo.kind !== ot.tempo.kind ? " diff" : ""}">他節奏${tempoWord(ot.tempo)}</span>` : ""}
       </div>
+      <button class="btn sm quiet" type="button" style="margin-top:12px" onclick="copyBrief(this)">複製給夥伴</button>
     </section>
 
     <section class="card">
@@ -588,6 +591,58 @@ function viewAbout(anchor) {
       </section>
     </article>`;
   if (anchor) document.getElementById(anchor)?.scrollIntoView(); else top0();
+}
+
+// ── 複製給夥伴：把這位客人怎麼談排成純文字，貼到 LINE 就能傳 ──
+// 只放這位客人自己的盤；「你們之間要留意」是依我的號碼算的，換人去談就不準，所以不放
+function briefText(name, a) {
+  const m = a.main, dc = a.doctrine, L = [];
+  L.push(`【${name}｜${m.n} 號・${dc.label}】`);
+  if (a.birthday) L.push(`生日：${a.birthday.replaceAll("-", "/")}`);
+  if (a.tempo) L.push(a.tempo.text);
+  L.push("");
+  L.push(`1 破冰（入口碼 ${a.icebreaker.n}・${a.icebreaker.gift}）`);
+  if (a.emotion) L.push(`  ${a.emotion}`);
+  L.push(`2 卡點（內在碼 ${a.innerCode.n}・${a.innerCode.gift}）`);
+  L.push(`  談不動時多半卡在這${a.innerCode.expect ? `；他期望「${a.innerCode.expect}」` : ""}。`);
+  L.push(`3 主軸（${m.n} 號・${dc.talk}）`);
+  if (a.approach) L.push(`  ${a.approach}`);
+  if (a.persuasion) L.push(`4 說服：${a.persuasion}`);
+  if (a.close) L.push(`  成交時：${a.close}`);
+  L.push("");
+  if ((m.comm?.like || []).length) L.push(`他喜歡：${m.comm.like.join("、")}`);
+  if ((m.comm?.hate || []).length) L.push(`別踩：${m.comm.hate.join("、")}`);
+  if (a.consume) L.push(`花錢：${a.consume}`);
+  L.push("", "— 來自 全息圖速查");
+  return L.join("\n");
+}
+// 先用 clipboard；LINE 內建瀏覽器常不給，就改用隱藏 textarea 複製
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+async function copyBrief(btn) {
+  const b = window.curBrief;
+  if (!b) return;
+  const text = briefText(b.name, b.a);
+  const ok = await copyText(text);
+  if (ok) {
+    const old = btn.textContent; btn.textContent = "已複製";
+    setTimeout(() => (btn.textContent = old), 1600);
+    toast("已複製，貼到 LINE 就能傳給夥伴");
+    return;
+  }
+  // 兩種都失敗：把文字放出來，讓他長按自己複製
+  const host = btn.closest(".act2") || btn;
+  host.nextElementSibling?.classList.contains("brief") && host.nextElementSibling.remove();
+  host.insertAdjacentHTML("afterend", `<textarea class="brief" readonly rows="10" aria-label="要傳給夥伴的文字">${esc(text)}</textarea>`);
+  host.nextElementSibling.select();
+  toast("沒辦法自動複製，請長按文字複製");
 }
 
 function deb(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
