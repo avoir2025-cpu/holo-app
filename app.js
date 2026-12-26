@@ -1,4 +1,4 @@
-const APP_VERSION = "4.5"; // 版本標記：查線上是否已更新用
+const APP_VERSION = "4.6"; // 版本標記：查線上是否已更新用
 // ── 外框（頂列、主區、頁尾、提示條）由這支檔案畫出，外殼 index.html 只負責載入 ──
 document.body.insertAdjacentHTML("afterbegin", `
 <header class="appbar">
@@ -594,11 +594,10 @@ function viewAbout(anchor) {
 }
 
 // ── 複製給夥伴：把這位客人怎麼談排成純文字，貼到 LINE 就能傳 ──
-// 只放這位客人自己的盤；「你們之間要留意」是依我的號碼算的，換人去談就不準，所以不放
+// 只放這位客人自己的盤，不放生日（12/26 user：有的人會在意）；「你們之間要留意」是依我的號碼算的，換人去談就不準，所以不放
 function briefText(name, a) {
   const m = a.main, dc = a.doctrine, L = [];
   L.push(`【${name}｜${m.n} 號・${dc.label}】`);
-  if (a.birthday) L.push(`生日：${a.birthday.replaceAll("-", "/")}`);
   if (a.tempo) L.push(a.tempo.text);
   L.push("");
   L.push(`1 破冰（入口碼 ${a.icebreaker.n}・${a.icebreaker.gift}）`);
